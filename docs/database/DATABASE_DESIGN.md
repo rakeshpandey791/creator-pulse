@@ -107,6 +107,8 @@ Normalized topic concepts used for research, retrieval and idea generation. Requ
 
 Constraints: `canonicalKey` is unique; embedding dimensions and model version are validated by the vector-store adapter; source text is not treated as trusted instructions.
 
+Language and niche each have their own index with `updatedAt`. Both fields are arrays, so MongoDB cannot index them together in one compound index. Migration 011 creates the separate indexes and removes the incompatible combined index.
+
 ### 4.6 `source_documents`
 
 Source provenance and normalized source metadata. Required fields: `_id`, `sourceType`, `sourceName`, `canonicalUrl`, `observedAt`, `createdAt`, `updatedAt`. Optional `publishedAt`, `title`, `excerpt`, `languageId`, `rawContentHash`, `retrievalStatus`, `licenseNote`, `expiresAt`.
@@ -172,6 +174,8 @@ Reason codes include `too_generic`, `already_covered`, `wrong_language`, `wrong_
 Asynchronous AI operation state. Required fields: `_id`, `creatorId`, `operationType`, `status`, `idempotencyKey`, `requestedAt`, `createdAt`, `updatedAt`. Optional `ideaId`, `languageId`, `platformId`, `provider`, `model`, `promptVersion`, `attempts`, `startedAt`, `completedAt`, `failureCode`, `failureMessage`, `usage`, `resultAssetIds`.
 
 Unique constraint: `(creatorId, idempotencyKey)` for active/recent operations. Provider payloads are not stored by default; sensitive prompt/output retention is minimized.
+
+Successful checked drafts may include `pilotGrounding`. It stores at most three source snapshots and claim anchors, up to six separate review notes, and the script asset ID and SHA-256 of its original text. Claim offsets use UTF-16 indices. Migration 012 validates the optional field and accepts existing UUID and operation-derived asset IDs plus canonical generation language codes. It updates the validators in place and requires no backfill.
 
 ### 4.17 `subscription_plans`
 
@@ -257,6 +261,12 @@ MongoDB documents should remain below practical document-size limits; generated 
 - Re-embedding is a background job with versioned backfill and dual-read validation before cutover.
 - Move to pgvector only after measured retrieval quality or scale justifies a second datastore.
 
+### Pilot provenance and ownership
+
+Reuse `source_documents`, `idea_evidence`, `content_topics`, `ai_operations` and `idea_assets` for the evidence-backed creation pilot. Store shared source records once. Keep private briefs, per-creator evidence selection and draft annotations in owner-scoped records. Use bounded source IDs and claim anchors with revision identity and verification status. Preserve the citation basis for that revision using source version or excerpt reference and retrieval time, subject to permitted retention. If evidence is corrected, withdrawn or expires, mark its citation outdated or unavailable and keep the saved script accessible.
+
+The regional-language pilot uses a separately versioned, small curated catalogue of approved writing examples with permitted-use and review metadata. Keep this catalogue logically separate from factual sources. Add optional provenance through a backwards-compatible change only where persistence is required. Update validators, field dictionary and indexes together at implementation, test legacy records and inspect query plans before adding indexes. See [engineering design §10.1](../engineering/ENGINEERING_DESIGN.md#101-evidence-backed-creation-pilot).
+
 ## 9. Retention and deletion
 
 - Expire authentication sessions by TTL/maintenance job.
@@ -278,3 +288,19 @@ MongoDB documents should remain below practical document-size limits; generated 
 ## 11. Multi-tenant considerations
 
 CreatorPulse is logically multi-tenant by creator/user ownership, not organization tenancy in MVP. Every creator-owned collection includes `creatorId` or `userId` and every repository query requires an ownership scope. If teams or agencies are added, introduce an explicit `workspaceId`/tenant boundary rather than inferring tenancy from user IDs.
+
+## Instagram connections (IGP-02)
+
+Migration 014 adds `instagram_connections`, keyed by internal creator ID. A revision protects atomic callback and disconnect writes. `attempt` holds only state/session digests, expiry and a fixed local return path. `connection` holds the Meta account, subject and business identities, username, configuration ID, encrypted token, expiry, status and check time. `pendingRevocations` retains only encrypted credentials needed to finish provider removal after an outage. Strict nested validation rejects plaintext token fields. Sparse account/subject indexes support account reconciliation and signed deauthorization. No TTL index removes pending revocations. Expired attempts cannot be consumed. Tokens use a separately configured AES-256-GCM key and creator/connection associated data. See [Instagram operations](../engineering/INSTAGRAM_REELS_PHASE1.md#igp-02-implementation-and-operations).
+
+## Instagram MP4 delivery grants (IGP-03)
+
+Migration 015 adds `instagram_media_grants`. The primary key is the SHA-256 digest of a random bearer token. Each grant records the owner, publish job, source project/export/media, confirmed output digest, destination connection ID, and BSON expiration date. A TTL index purges expired grants and `(owner, jobId)` supports terminal-job revocation. The application rejects expired grants immediately and checks ownership, connection, and stored bytes before delivery. Database cleanup leaves the original export and its retention schedule intact.
+
+## Instagram publish jobs (IGP-04)
+
+Migration 016 creates `instagram_publish_jobs`. Unique indexes on `(owner, exportId, accountId)` and `(owner, requests.key)` deduplicate the destination and bind every accepted replay key to a confirmation fingerprint. Each document records the exact export, account, caption, feed choice, attempt ID, container ID, due time, MongoDB lease, and public receipt if confirmed. The outbox claim is atomic. A `publishing` record recovers by reading Meta’s container status so a lost response cannot trigger another publish. The record stores neither the provider credential nor the public MP4 URL. The retention worker purges records and delivery grants for deleted owners.
+
+# Video storage location foundation
+
+Migration `017_video_storage_locations.js` adds optional private `storageLocation` metadata to video media, export narration snapshots and job outputs. Missing metadata means legacy local storage; explicit locations can identify local or future R2 media. The migration is additive and does not rewrite existing documents. Public media responses omit both the storage key and location. Apply the migration before writing location metadata; R2 reads and writes remain disabled until the adapter is implemented.

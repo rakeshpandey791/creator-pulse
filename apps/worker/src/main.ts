@@ -12,6 +12,7 @@ import {
 import { RssSourceAdapter } from "./research/rss-adapter.js";
 import { createGenerationWorker } from "./generation/queue.js";
 import { StructuredLogger } from "@creator-pulse/contracts";
+import { startVideoRuntime } from "./video/runtime.js";
 
 const workerLogger = new StructuredLogger("worker");
 
@@ -35,6 +36,15 @@ const adapters = rssUrl
   : [];
 const runner = new IngestionRunner(store, adapters);
 const redisUrl = process.env.REDIS_URL;
+if (
+  process.env.VIDEO_JOBS_ENABLED === "true" &&
+  (!mongoConnection || !redisUrl)
+)
+  throw new Error("Video jobs require MongoDB and Redis");
+const videoRuntime =
+  process.env.VIDEO_JOBS_ENABLED === "true" && mongoConnection && redisUrl
+    ? await startVideoRuntime(mongoConnection.client, redisUrl)
+    : undefined;
 const queue = redisUrl ? createResearchQueue(redisUrl) : undefined;
 const worker = redisUrl ? createResearchWorker(redisUrl, runner) : undefined;
 const generationWorker =
@@ -62,11 +72,19 @@ process.on("SIGTERM", () => {
   workerLogger.info("worker.stopping");
   unlinkSync(readyFile);
   void Promise.all([
+    videoRuntime?.close(),
     worker?.close(),
     generationWorker?.close(),
     queue?.close(),
-    mongoConnection?.client.close(),
-  ]).finally(() => process.exit(0));
+  ])
+    .then(() => mongoConnection?.client.close())
+    .then(() => process.exit(0))
+    .catch(() => {
+      workerLogger.error("worker.shutdown.failed", {
+        errorCode: "shutdown_failed",
+      });
+      process.exit(1);
+    });
 });
 
 setInterval(() => undefined, 60_000);

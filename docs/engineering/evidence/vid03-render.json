@@ -1,0 +1,332 @@
+{
+  "recordedAt": "2026-11-13T21:03:29.699Z",
+  "templateVersion": "saffron-v1",
+  "machine": {
+    "platform": "darwin",
+    "architecture": "arm64",
+    "cpu": "Apple M1",
+    "memoryBytes": 17179869184
+  },
+  "ffmpeg": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers\nbuilt with Apple clang version 15.0.0 (clang-1500.3.9.4)\nconfiguration: --disable-everything --disable-autodetect --disable-gpl --disable-nonfree --enable-videotoolbox --enable-ffmpeg --enable-ffprobe --enable-zlib --enable-protocol='file,pipe' --enable-demuxer='image2,concat,wav,mov' --enable-muxer='mp4,wav,image2,null' --enable-decoder='png,pcm_s16le,pcm_s24le,pcm_s32le,h264,aac' --enable-encoder='png,h264_videotoolbox,aac,pcm_s16le' --enable-filter='scale,format,fps,zoompan,aresample,anull,null,trim,concat'\nlibavutil      60.  8.100 / 60.  8.100\nlibavcodec     62. 11.100 / 62. 11.100\nlibavformat    62.  3.100 / 62.  3.100\nlibavdevice    62.  1.100 / 62.  1.100\nlibavfilter    11.  4.100 / 11.  4.100\nlibswscale      9.  1.100 /  9.  1.100\nlibswresample   6.  1.100 /  6.  1.100\n\nExiting with exit code 0\n",
+  "encoder": "h264_videotoolbox",
+  "limitations": [
+    "Synthetic audible tone, not creator speech or transcription-quality evidence",
+    "Latin/Devanagari font profile only",
+    "No browser or UI testing",
+    "Single sequential run, not a latency SLA"
+  ],
+  "outputs": [
+    {
+      "seconds": 30,
+      "wallSeconds": 43.018535750000005,
+      "bytes": 2488407,
+      "sha256": "2e731eb74c473526750ff29ad09296c6a5cb611ff502c8d4db080433acba273e",
+      "frameCount": 900,
+      "decodedAudioSeconds": 30.016,
+      "video": {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "width": 720,
+        "height": 1280,
+        "coded_width": 720,
+        "coded_height": 1280,
+        "has_b_frames": 0,
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "9:16",
+        "pix_fmt": "yuv420p",
+        "level": 31,
+        "refs": 1,
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/15360",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 460800,
+        "duration": "30.000000",
+        "bit_rate": "607060",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "900",
+        "extradata_size": 29,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "vendor_id": "[0][0][0][0]",
+          "encoder": "Lavc62.11.100 h264_videotoolbox"
+        }
+      },
+      "audio": {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_long_name": "AAC (Advanced Audio Coding)",
+        "profile": "LC",
+        "codec_type": "audio",
+        "codec_tag_string": "mp4a",
+        "codec_tag": "0x6134706d",
+        "sample_fmt": "fltp",
+        "sample_rate": "16000",
+        "channels": 1,
+        "channel_layout": "mono",
+        "bits_per_sample": 0,
+        "initial_padding": 0,
+        "id": "0x2",
+        "r_frame_rate": "0/0",
+        "avg_frame_rate": "0/0",
+        "time_base": "1/16000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 480000,
+        "duration": "30.000000",
+        "bit_rate": "53241",
+        "nb_frames": "470",
+        "extradata_size": 5,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "SoundHandler",
+          "vendor_id": "[0][0][0][0]"
+        }
+      },
+      "frames": [
+        {
+          "time": 3,
+          "file": "frame-30-0.png",
+          "meanAbsoluteError": 2.0343605324074074
+        },
+        {
+          "time": 9,
+          "file": "frame-30-1.png",
+          "meanAbsoluteError": 1.9917961516203704
+        },
+        {
+          "time": 15,
+          "file": "frame-30-2.png",
+          "meanAbsoluteError": 2.023501880787037
+        },
+        {
+          "time": 21,
+          "file": "frame-30-3.png",
+          "meanAbsoluteError": 1.969580078125
+        },
+        {
+          "time": 27,
+          "file": "frame-30-4.png",
+          "meanAbsoluteError": 2.0092708333333333
+        }
+      ],
+      "file": "video-30.mp4"
+    },
+    {
+      "seconds": 60,
+      "wallSeconds": 39.288383249999995,
+      "bytes": 4771921,
+      "sha256": "56095184a39e4829e80c30154758c70b5d22a9c6062328cc33834f98b744e4f6",
+      "frameCount": 1800,
+      "decodedAudioSeconds": 60.032,
+      "video": {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "width": 720,
+        "height": 1280,
+        "coded_width": 720,
+        "coded_height": 1280,
+        "has_b_frames": 0,
+        "sample_aspect_ratio": "1:1",
+        "display_aspect_ratio": "9:16",
+        "pix_fmt": "yuv420p",
+        "level": 31,
+        "refs": 1,
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/15360",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 921600,
+        "duration": "60.000000",
+        "bit_rate": "580007",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "1800",
+        "extradata_size": 29,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "vendor_id": "[0][0][0][0]",
+          "encoder": "Lavc62.11.100 h264_videotoolbox"
+        }
+      },
+      "audio": {
+        "index": 1,
+        "codec_name": "aac",
+        "codec_long_name": "AAC (Advanced Audio Coding)",
+        "profile": "LC",
+        "codec_type": "audio",
+        "codec_tag_string": "mp4a",
+        "codec_tag": "0x6134706d",
+        "sample_fmt": "fltp",
+        "sample_rate": "16000",
+        "channels": 1,
+        "channel_layout": "mono",
+        "bits_per_sample": 0,
+        "initial_padding": 0,
+        "id": "0x2",
+        "r_frame_rate": "0/0",
+        "avg_frame_rate": "0/0",
+        "time_base": "1/16000",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 960000,
+        "duration": "60.000000",
+        "bit_rate": "53225",
+        "nb_frames": "939",
+        "extradata_size": 5,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "SoundHandler",
+          "vendor_id": "[0][0][0][0]"
+        }
+      },
+      "frames": [
+        {
+          "time": 6,
+          "file": "frame-60-0.png",
+          "meanAbsoluteError": 2.02044017650463
+        },
+        {
+          "time": 18,
+          "file": "frame-60-1.png",
+          "meanAbsoluteError": 1.9959497974537037
+        },
+        {
+          "time": 30,
+          "file": "frame-60-2.png",
+          "meanAbsoluteError": 2.0251888020833335
+        },
+        {
+          "time": 42,
+          "file": "frame-60-3.png",
+          "meanAbsoluteError": 1.9696827980324074
+        },
+        {
+          "time": 54,
+          "file": "frame-60-4.png",
+          "meanAbsoluteError": 2.013821976273148
+        }
+      ],
+      "file": "video-60.mp4"
+    }
+  ],
+  "linuxWorker": {
+    "platform": "linux",
+    "uid": 100,
+    "previewBytes": 63426,
+    "videoBytes": 900384,
+    "width": 720,
+    "height": 1280,
+    "frameCount": 900,
+    "durationSeconds": 30,
+    "sha256": "96b706c69e18770a68862934ca4053c6928adb3303bba42a3728485b353e9cdd"
+  },
+  "provenance": {
+    "ffmpegSourceSha256": "05ee0b03119b45c0bdb4df654b96802e909e0a752f72e4fe3794f487229e5a41",
+    "openh264SourceSha256": "558544ad358283a7ab2930d69a9ceddf913f4a51ee9bf1bfb9e377322af81a69",
+    "fontSha256": "14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e"
+  }
+}

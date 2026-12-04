@@ -1,0 +1,98 @@
+{
+  "reviewedAt": "2026-11-30T00:00:00.000Z",
+  "sources": [
+    {
+      "id": "d48fe13a-606c-4b9f-a63e-889bf7130011",
+      "url": "https://www.usgs.gov/water-science-school/science/evaporation-and-water-cycle",
+      "title": "Evaporation and the Water Cycle",
+      "publishedAt": "2019-06-08T00:00:00.000Z",
+      "summary": "Liquid water can evaporate into water vapor and move into the atmosphere.",
+      "scriptLine": "तरल पानी जलवाष्प बनकर वायुमंडल में जा सकता है। इसे वाष्पीकरण कहते हैं।",
+      "topicTerms": [
+        "वाष्पीकरण",
+        "धूप में रखा पानी",
+        "evaporation",
+        "water vapor"
+      ],
+      "factKey": "evaporation",
+      "factVersion": "liquid-to-vapor",
+      "scope": { "kind": "global" }
+    },
+    {
+      "id": "d48fe13a-606c-4b9f-a63e-889bf7130012",
+      "url": "https://www.usgs.gov/water-science-school/science/precipitation-and-water-cycle",
+      "title": "Precipitation and the Water Cycle",
+      "publishedAt": "2019-09-08T00:00:00.000Z",
+      "summary": "Cloud droplets form when water vapor condenses. Precipitation carries water from clouds toward Earth's surface in forms such as rain or snow.",
+      "scriptLine": "जब जलवाष्प संघनित होती है, तो बादलों में पानी की छोटी बूँदें बनती हैं। बादलों से पानी बारिश या बर्फ़ के रूप में धरती तक पहुँच सकता है।",
+      "topicTerms": [
+        "बादल",
+        "संघनन",
+        "बारिश होने",
+        "वर्षण",
+        "clouds",
+        "condensation",
+        "precipitation"
+      ],
+      "factKey": "precipitation",
+      "factVersion": "condensation-and-precipitation",
+      "scope": { "kind": "global" }
+    },
+    {
+      "id": "d48fe13a-606c-4b9f-a63e-889bf7130013",
+      "url": "https://www.usgs.gov/water-science-school/science/infiltration-and-water-cycle",
+      "title": "Infiltration and the Water Cycle",
+      "publishedAt": "2026-09-17T00:00:00.000Z",
+      "summary": "Some precipitation enters soil and rock. How much enters depends on conditions such as soil saturation.",
+      "scriptLine": "बारिश का कुछ पानी मिट्टी और चट्टानों में समा सकता है। कितना पानी अंदर जाता है, यह इस बात पर भी निर्भर करता है कि मिट्टी में पहले से कितना पानी है।",
+      "topicTerms": [
+        "बारिश का पानी",
+        "बारिश के पानी",
+        "मिट्टी में पानी",
+        "रिसाव",
+        "infiltration",
+        "where rainwater goes"
+      ],
+      "factKey": "infiltration",
+      "factVersion": "variable-infiltration",
+      "scope": { "kind": "global" }
+    },
+    {
+      "id": "d48fe13a-606c-4b9f-a63e-889bf7130014",
+      "url": "https://www.usgs.gov/water-science-school/science/surface-runoff-and-water-cycle",
+      "title": "Surface Runoff and the Water Cycle",
+      "publishedAt": "2026-09-17T00:00:00.000Z",
+      "summary": "Gravity moves runoff over the land surface. Part of that water can flow into streams.",
+      "scriptLine": "गुरुत्वाकर्षण की वजह से पानी ज़मीन की सतह पर बहता है। इसमें से कुछ पानी छोटी नदियों या धाराओं तक पहुँच सकता है।",
+      "topicTerms": [
+        "बारिश का पानी",
+        "बारिश के पानी",
+        "सतही बहाव",
+        "सतही अपवाह",
+        "surface runoff",
+        "where rainwater goes"
+      ],
+      "factKey": "runoff",
+      "factVersion": "gravity-driven-runoff",
+      "scope": { "kind": "global" }
+    },
+    {
+      "id": "d48fe13a-606c-4b9f-a63e-889bf7130015",
+      "url": "https://www.usgs.gov/water-science-school/science/groundwater-flow-and-water-cycle",
+      "title": "Groundwater Flow and the Water Cycle",
+      "publishedAt": "2026-09-17T00:00:00.000Z",
+      "summary": "Groundwater often moves through pores and fractures in soil and rock. Some groundwater returns to the surface at streams or springs.",
+      "scriptLine": "भूजल अक्सर मिट्टी और चट्टानों के छोटे छिद्रों और दरारों से होकर चलता है। इसका कुछ हिस्सा धाराओं या झरनों के ज़रिए फिर सतह पर आ सकता है।",
+      "topicTerms": [
+        "भूजल",
+        "ज़मीन के नीचे पानी",
+        "जमीन के नीचे पानी",
+        "groundwater",
+        "water underground"
+      ],
+      "factKey": "groundwater",
+      "factVersion": "pores-and-fractures",
+      "scope": { "kind": "global" }
+    }
+  ]
+}

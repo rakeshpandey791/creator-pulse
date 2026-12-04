@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "candidateHash": "",
+  "product": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null
+  },
+  "engineering": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null
+  },
+  "browserDevice": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null
+  },
+  "regionalCaptions": {
+    "status": "pending",
+    "languages": [],
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null
+  },
+  "audioVideoSync": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null
+  },
+  "coordinatedRestore": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null
+  },
+  "renderedQuality": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null
+  },
+  "generatedNarration": {
+    "status": "pending",
+    "reviewer": null,
+    "reviewedAt": null,
+    "evidencePath": null,
+    "evidenceSha256": null,
+    "languages": [],
+    "commercialLicenseVerified": false
+  }
+}

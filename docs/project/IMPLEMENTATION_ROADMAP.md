@@ -93,12 +93,50 @@ Direct social publishing, connected social accounts, published-content analytics
 
 ### Approved additive video pilot (planning)
 
+2026-11-14 steering: the user explicitly requested VID-01 following the AI-05 fixes. Its offline feasibility evidence is recorded in [`VID-01.md`](../engineering/VID-01.md); individual eligibility and the six video drafts are confirmed/product-approved. Independent review/QA, unresolved AI-05 findings and all later video implementation gates remain in effect.
+
 Scope: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md); task catalog E15, VID-01–VID-07. No implementation or release approval is implied by the product direction approval.
 
-Sequence: VID-01 free-toolchain/license benchmark and Stitch design → VID-02 contracts/storage → VID-03 renderer and VID-04 narration/captions in parallel → VID-05 durable jobs/limits → VID-06 integrated creator UI → VID-07 evidence and pilot release.
+Sequence: VID-01 free-toolchain/license benchmark and Stitch design → VID-02 contracts/storage → VID-03 renderer and VID-04 narration/captions in parallel → VID-05 durable jobs/limits → VID-06 integrated creator UI → VID-07 evidence and pilot release. VID-02 implementation and validation are recorded in [`VID-02.md`](../engineering/VID-02.md); its independent review/QA are pending.
 
-Initial tools: React/SVG templates, conditionally free Remotion, FFmpeg, self-hosted Whisper, existing NestJS/MongoDB/BullMQ and local file storage. No paid API or mandatory Gemini scene planning. Target 30–60-second vertical explainers, creator voice and editable phrase captions. Confirm Remotion license eligibility and local resource capacity before adoption; obtain concrete design review before frontend work. Paid voices, cinematic clips and cloud scaling remain future decisions. Browser QA is deferred in this chat, not waived for release.
+VID-05 adds durable Mongo/BullMQ orchestration, success-only video allowances, cancellation, recovery, input caching and seven-day media cleanup; see [`VID-05.md`](../engineering/VID-05.md). Enable only with durable dependencies and a shared absolute media path. VID-06 remains the separate creator-facing UI task; regional caption review remains a release gate.
+
+Initial tools: SVG templates with the VID-03 shared PNG preview/FFmpeg renderer alternative, self-hosted Whisper, existing NestJS/MongoDB/BullMQ and local file storage. Remotion remains an optional individually eligible adapter, not a dependency of this implementation. No paid API or mandatory Gemini scene planning. Target 30–60-second vertical explainers, creator voice and editable phrase captions. VID-03 evidence and actual Mac/Linux renders are recorded in [`VID-03.md`](../engineering/VID-03.md); narration, queue integration and UI remain separate gates. Paid voices, cinematic clips and cloud scaling remain future decisions. Browser QA is deferred in this chat, not waived for release.
 
 ## 7. Capacity planning rule
 
+VID-07 developer evidence and the candidate-bound release gate are implemented. The actual 30/45/60 matrix and English local speech export pass; production admission is bounded to ten invited creator IDs. The decision remains **NO-GO** pending independent review, browser/device and regional caption/sync evidence, coordinated restoration and product/engineering approval. See [`VID-07.md`](../engineering/VID-07.md); no pilot rollout or paid activation occurred.
+
+VID-06 implements the reviewed Voice → Preview/edit → Export/download UI, script entry and Library resume/download controls; see [`VID-06.md`](../engineering/VID-06.md). Browser accessibility/responsive/screenshot/device evidence remains deferred under the owner’s no-browser-testing instruction and must be completed before release. Processing remains explicitly opt-in; VID-07 and regional-caption approval remain open.
+
+VID-04 adds the offline narration/caption processing port and a local base model. Its public Hindi benchmark failed script-quality validation and correctly requires manual correction. See [`VID-04.md`](../engineering/VID-04.md); genuine Hinglish/reference recordings and native-speaker quality approval remain open release gates. This does not imply raw-upload/queue or creator-UI integration.
+
 Do not convert the phases into calendar dates until the team records available frontend, backend, AI/data, QA and DevOps capacity. Estimates are expressed as S/M/L complexity in `ENGINEERING_TASKS.md`, not person-days.
+
+### Video upgrade: VID-08–VID-12 (2026-11-15)
+
+VID-08 is the authorized design/specification and motion-sample stage. Its [deliverables](../engineering/VID-08.md) include voice-source choice and scene-aware motion references. After owner design/motion review: VID-09 semantic storyboard/timing → VID-10 motion templates and VID-11 optional narration → VID-12 integrated quality evidence. Existing creator-voice releases remain subject to their prior gates. ElevenLabs commercial activation requires eligible account terms; no subscription or synthesis is enabled by this design task. Update TASK.md and affected documentation for every behavioral change.
+
+VID-09 implementation (2026-11-15): following owner approval of the motion specimen, semantic grouping/asset selection, strict source validation, owner-scoped cache, safe provider fallback and source-to-audio phrase alignment are implemented. Optional storyboard metadata is additive for new projects; production motion remains VID-10. See [VID-09.md](../engineering/VID-09.md). Review/QA and provider quota validation remain recorded separately from implementation.
+
+VID-10 implementation (2026-11-15): new projects use versioned semantic motion and a genuinely animated local preview using the same geometry/native-text composition as export. Existing storyboard projects can explicitly upgrade a new revision; prior exports retain their style. Actual 30/45/60 renderer evidence and non-browser regression checks pass. See [VID-10.md](../engineering/VID-10.md). Browser/device/native-speaker quality and public release gates remain open; AI voice is still VID-11.
+
+VID-11–VID-12 update (2026-11-15): optional narration is implemented for owner-approved, capped non-commercial local testing. Integrated technical controls/current real-Hindi replay and full check/build pass; public/commercial release remains no-go until real-speech, independent quality, native-speaker/device and operational/license evidence is approved. See [VID-11.md](../engineering/VID-11.md) and [VID-12.md](../engineering/VID-12.md).
+
+## Cloud media storage — STOR-01 (planned 2026-11-26)
+
+P1 video MVP infrastructure. Implement in sequence: compatible storage-location contracts → R2 adapter/worker integration and byte reservations → private delivery → retention/expiry UX → resumable migration/rollback → isolated live smoke and review/QA. Keep rendering scratch local and project metadata in MongoDB. Start within current application capacity limits; account-wide R2 free usage is bounded, not a guaranteed zero-dollar cap. Proposed 30-day final-video/seven-day narration retention is not active yet. Test local and R2 together before any cutover; preserve original files and usage history. See [plan and acceptance criteria](../engineering/CLOUDFLARE_R2_PLAN.md) and [task tracker](TASK.md). No cloud deployment or runtime changes are authorized by this planning entry.
+
+STOR-01 roadmap update (2026-11-27): DEFERRED at the owner’s request. Local media storage remains the current approach. R2 planning is retained for a future explicit resume.
+
+## Evidence-backed creation pilot
+
+P1 additive workstream. The [RAG-01 audit](../research/RAG-01_SOURCE_AUDIT.md) selects Hindi water-cycle explainers and documents the USGS fact register. The owner authorized technical work from RAG-02 after the source audit on 2026-12-01. The consented baseline is still required for RAG-05. Build the first vertical slice through retrieval (RAG-02), claim-aware script generation (RAG-03) and source review in the editor (RAG-04). The editor can use approved mock contracts while backend work is in progress. RAG-05 compares the current and pilot flows with real creators after integration, review and QA. Advance only if the source coverage, creator outcomes and operating budget support it.
+
+RAG-06 (evidence-backed Explore angles) and RAG-07 (regional phrasing examples) can proceed in parallel after the first-pilot decision. Each has an independent quality and value gate. Cohort size, first source configuration and variety selection are recorded during planning and validation. No dates are assigned.
+
+See [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1), [dependencies](DEPENDENCY_MAP.md#5-evidence-backed-creation-pilot) and [tracker](TASK.md#evidence-backed-creation-pilot).
+
+## Instagram Reels publishing Phase 1
+
+P1 additive release. Assign IGP-01 first to verify Meta access, renderer compatibility and temporary delivery. On go, assign IGP-02 through IGP-06 one at a time with independent review and task-appropriate QA. IGP-07 opens external creator access after platform approval and video release readiness. The managed-account test comes first. The RAG creator study can run independently. [Phase 1 design](../engineering/INSTAGRAM_REELS_PHASE1.md) · [tracker](TASK.md#instagram-reels-publishing-phase-1).

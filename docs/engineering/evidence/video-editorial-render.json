@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-16T10:11:19.590Z",
+  "template": "saffron-v3",
+  "durationSeconds": 49.8765,
+  "wallSeconds": 21.052489875000003,
+  "audioPacketsUnchanged": 781,
+  "providerCalls": 0,
+  "originalFileUnchanged": true,
+  "assets": ["inbox", "inbox", "inbox", "inbox", "inbox", "inbox"],
+  "sha256": "c399a38d27e2e28c71480fe343da24cb508851ea918f877f09a31283d0ad022f",
+  "probe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 720,
+        "height": 1280,
+        "r_frame_rate": "30/1"
+      },
+      {
+        "codec_name": "aac",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "duration": "49.900000"
+    }
+  },
+  "sceneTreatments": [
+    "overloaded inbox",
+    "branching triage",
+    "sender and subject focus",
+    "reply/archive/schedule",
+    "clear inbox",
+    "five-message challenge"
+  ],
+  "decodedFramesInspected": [1, 9, 19, 27, 30.5, 33, 42, 47],
+  "regression": {
+    "passed": 330,
+    "skippedOptIn": 2,
+    "failed": 0
+  },
+  "checks": [
+    "lint",
+    "workspace typecheck",
+    "web production build",
+    "architecture",
+    "secret scan",
+    "diff whitespace"
+  ],
+  "review": "Independent visual and device QA pending"
+}

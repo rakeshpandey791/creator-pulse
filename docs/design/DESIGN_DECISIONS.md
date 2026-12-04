@@ -61,9 +61,33 @@ Google Stitch is now available through the Stitch MCP workflow.
 
 ### Planned script-to-video extension (2026-11-13)
 
-Six desktop/mobile video review drafts were generated in the existing Google Stitch project on 2026-11-13; references are recorded in `SCREEN_INVENTORY.md`. They cover voice recording/upload, preview with phrase-caption/diagram-label edits, and export/download with working/error state specimens, Library and expiry. Use the warm Saffron/Geist system, upload after microphone denial, confirmation before audio upload, readable regional fonts, reduced motion and touch targets. Keep the flow to voice → preview/edit → download; no general-purpose timeline editor or paid AI voice. These are design drafts awaiting product approval before VID-06 frontend implementation; VID-01 licensing/benchmark work is still outstanding. See `../product/VIDEO_PILOT.md`. Browser testing and pixel-level review remain deferred in this chat.
+Six desktop/mobile video review drafts were generated in the existing Google Stitch project on 2026-11-13 and explicitly product-approved by the owner on 2026-11-14; references are recorded in `SCREEN_INVENTORY.md`. They cover voice recording/upload, preview with phrase-caption/diagram-label edits, and export/download with working/error state specimens, Library and expiry. Use the warm Saffron/Geist system, upload after microphone denial, confirmation before audio upload, readable regional fonts, reduced motion and touch targets. Keep the flow to voice → preview/edit → download; no general-purpose timeline editor or paid AI voice. Individual license eligibility and local benchmark evidence are recorded in `../engineering/VID-01.md`; independent review/QA remain pending. See `../product/VIDEO_PILOT.md`. Browser testing and pixel-level review remain deferred in this chat.
 
 - Added mobile Authentication to cover account entry and recovery affordances.
 - Added desktop Settings & Creative Context to cover editable creator preferences, languages, platforms and recommendation controls.
 - Added mobile Script Drafting Workspace to cover the core idea-to-script journey on a phone.
 - These additions do not change the approved MVP scope; direct publishing remains post-MVP.
+
+### VID-10 export QA correction — 2026-11-15
+
+Comparison panels require two source-grounded labels; empty comparisons become opening compositions. Subject illustration selection takes precedence over incidental eating vocabulary in animal descriptions. Monkey portraits are neutral conceptual graphics rather than anatomical comparisons. Existing storyboard videos expose Refresh visuals inside the established Preview & edit panel, preserving narration, captions and custom edits while creating a new export revision.
+
+### VID-11 — 2026-11-15
+
+Implement the VID-08 voice-choice design in the existing panel: Choose voice → Preview & edit → Download, My voice default, AI voice sample/pace/allowance/consent, indeterminate generation activity, listen-before-use and explicit replacement. Show target versus measured AI length before acceptance; avoid silent cutting or regeneration. Keep non-commercial attribution/licensing visible for free-generated takes. No new browser QA or Stitch design approval is inferred.
+
+### AI narration failure recovery — 2026-11-15
+
+Initial generation, saved-result checking and deliberate new synthesis have distinct controls. Failed/pending/ready states replace the initial Generate action. Show quota errors beside the action and provide script-edit/creator-voice exits. A new take resets consent; failed-result reads and status refreshes cannot silently trigger new provider usage.
+
+### Inline script recovery — 2026-11-15
+
+Place a visible Edit or regenerate script entry on Choose voice, so narration problems do not force an unexplained jump to another workflow. Reuse labeled fields, source text, generation progress and explicit review. Show script-credit cost before regeneration; saving revised words creates a new video copy and retains the original audio/export history. Keep narration consent and usage separate from text generation.
+
+### Explanatory scene progression — 2026-11-16
+
+The reported export exposed empty graphic zones, and a repeated inbox panel did not explain the source. The v3 visual treatment uses distinct situation → process → action → result compositions with consistent cream/saffron/ink/mint colors, restrained source-related movement, aligned native-text labels and a protected caption region. Food preparation/cooking/serving and ticket/meeting variants follow approved source words. Uncovered topics receive neutral keyword cards. Shared browser/export geometry, reduced motion, historical-style preservation and the existing explicit Refresh visuals action remain required. This is an implemented correction under owner feedback; independent visual acceptance is still pending. See [VIDEO_VISUAL_QUALITY.md](../engineering/VIDEO_VISUAL_QUALITY.md).
+
+### Algorithm-specific visual explanation — 2026-11-16
+
+The Hindi linear/binary-search report requires an actual array scan/halving demonstration, not noun cards. Use two readable lanes with native Hindi/English labels, fixed demo values, a visible target, checked/eliminated ranges and caption-led emphasis. Label the sorted dataset as a teaching demo; do not imply real benchmark timings. Keep source keywords distinct from illustration annotations. When export capacity is exhausted, show a concrete reason, renewal date, allowance refresh and existing downloads next to the disabled primary action.

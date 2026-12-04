@@ -1,0 +1,17 @@
+{
+  "storyboardVersion": "storyboard-v2",
+  "storyboardMode": "ai",
+  "testedAt": "2026-11-15T07:33:07.969Z",
+  "processingEnabled": true,
+  "realAudioUpload": true,
+  "captionMode": "automatic",
+  "captionCount": 6,
+  "preview": "image/png",
+  "exportStatus": "succeeded",
+  "exportAttempts": 1,
+  "mp4Bytes": 2416953,
+  "sha256": "8019e89a78cd365bd38aa0f3067843c31dcbaee1d6d234c32fbf2b7b5cad3039",
+  "repeatDownloadMatches": true,
+  "usedAllowance": 1,
+  "browserTested": false
+}

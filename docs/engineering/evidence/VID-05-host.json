@@ -1,0 +1,14 @@
+{
+  "recordedAt": "2026-11-13T22:46:44.856Z",
+  "backend": "MongoDB + Redis/BullMQ",
+  "success": true,
+  "concurrentReplays": 8,
+  "killedWorkerRecovered": true,
+  "renderCalls": 1,
+  "used": 1,
+  "reserved": 0,
+  "bytes": 2488407,
+  "durationSeconds": 30,
+  "elapsedMs": 45214,
+  "paidProviderCalls": 0
+}

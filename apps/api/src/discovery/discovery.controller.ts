@@ -59,8 +59,8 @@ export class DiscoveryController {
     @Param("ideaId") ideaId: string,
     @Headers("authorization") authorization?: string,
   ) {
-    await this.identity.authenticate(bearerToken(authorization));
-    return this.discovery.detail(ideaId);
+    const user = await this.identity.authenticate(bearerToken(authorization));
+    return this.discovery.detail(ideaId, user.id);
   }
 
   @Get("library")

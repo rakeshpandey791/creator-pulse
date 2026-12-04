@@ -1,5 +1,9 @@
 # CreatorPulse Engineering Tasks
 
+## Proposed video extension — approval pending (2026-11-15)
+
+VID-08–VID-12 are proposed in [VIDEO_UPGRADE_PLAN.md](../product/VIDEO_UPGRADE_PLAN.md) and tracked as `NOT_STARTED` in [TASK.md](TASK.md). The proposal specifies each task's scope, dependencies and acceptance evidence for relevant motion and optional generated narration. Product review precedes implementation; account/license confirmation precedes live ElevenLabs use. These tasks do not alter E15's approved creator-voice scope or waive existing review/QA/release gates. Every implemented behavioral change must update this tracker and affected documentation.
+
 **Status:** Draft for engineering-plan approval  
 **Priority key:** P0 = MVP mandatory, P1 = post-MVP planning, P2 = future planning  
 **Complexity:** S = small, M = medium, L = large
@@ -675,6 +679,8 @@ These are not implementation commitments for the MVP: trend alerts, behavior-bas
 
 #### P1-01 — Direct publishing feasibility discovery
 
+Instagram feasibility is specified in [IGP-01](#igp-01--verify-meta-access-and-export-delivery). This umbrella task covers other platforms when separately planned.
+
 - **Description:** Validate platform APIs, OAuth scopes, media requirements, review and policy constraints before any publishing implementation.
 - **Business objective:** Determine whether direct publishing is commercially and technically viable after MVP.
 - **Dependencies:** REL-03 and platform-provider review.
@@ -700,7 +706,7 @@ These are not implementation commitments for the MVP: trend alerts, behavior-bas
 
 ### Video pilot tasks (after AI-05)
 
-Product scope and architecture: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). All tasks are planning entries, not completed implementation. P1 denotes the next additive release; existing MVP reviews and launch gates remain unchanged.
+Product scope and architecture: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). VID-01 feasibility evidence is recorded in [`VID-01.md`](../engineering/VID-01.md), with six designs product-approved on 2026-11-14. VID-02 contracts/storage evidence is in [`VID-02.md`](../engineering/VID-02.md), and VID-03 renderer evidence is in [`VID-03.md`](../engineering/VID-03.md); independent review/QA remain pending. VID-04–VID-07 remain planning entries. P1 denotes the next additive release; existing MVP reviews and launch gates remain unchanged.
 
 #### VID-01 — Validate free toolchain and design the video journey
 
@@ -738,6 +744,8 @@ Product scope and architecture: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). A
 - **Priority:** P1. **Complexity:** L.
 - **Definition of Done:** Offline transcription/caption fixtures and quality limitations are documented; no blanket regional-language accuracy claim.
 
+Implementation evidence (2026-11-14): [`VID-04.md`](../engineering/VID-04.md). Local processing/manual recovery are implemented and tested. **Automatic Hindi/Hinglish quality approval remains blocked**: wrong-script Hindi benchmark output is rejected; representative genuine Hinglish recordings/reference transcripts and native-speaker review remain outstanding. These requirements are not waived by passing technical tests.
+
 #### VID-05 — Orchestrate durable exports and enforce free-pilot limits
 
 - **Description:** Add isolated BullMQ export jobs, stage/progress persistence, caching, allowance reservations, retries, cancellation, retention and capacity controls.
@@ -746,6 +754,8 @@ Product scope and architecture: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). A
 - **Test requirements:** Concurrent reservations, redelivery, crash/restart, disk exhaustion, provider-disabled run, cancellation races, retention and cross-creator access tests.
 - **Priority:** P1. **Complexity:** L.
 - **Definition of Done:** Durable export and usage lifecycle demonstrated with operational metrics/runbook; no paid-service dependency.
+
+Implementation evidence (2026-11-14): [`VID-05.md`](../engineering/VID-05.md). Mongo/BullMQ jobs, atomic success-only allowance settlement, lease fencing/recovery, input caching, cancellation, bounded retries/capacity and file/reference cleanup implemented. Actual HTTP and offline durable lifecycle tests are included; CI repeats the isolated Mongo/Redis/Linux worker test. Review/QA remain pending. Creator controls are VID-06; regional-caption approval remains open.
 
 #### VID-06 — Integrate recording, preview, editing and video download UI
 
@@ -756,6 +766,8 @@ Product scope and architecture: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). A
 - **Priority:** P1. **Complexity:** L.
 - **Definition of Done:** Design alignment, rendered UI and persisted full journey validated before release.
 
+Implementation evidence (2026-11-14): [`VID-06.md`](../engineering/VID-06.md). Approved Stitch references checked before coding. Script entry, record/upload confirmation, shared-renderer preview, captions/scenes editor, autosave/revision recovery, durable progress/cancel/resume and Library download/expiry controls implemented. Rendered jsdom/Axe and HTTP tests pass, along with a separate real Mongo check. Browser E2E/responsive/screenshot tests are authored but execution and human baseline review are deferred by the owner; the full release Definition of Done remains gated on those results and device/native-speaker validation. Independent code review/QA are pending.
+
 #### VID-07 — Validate and release the bounded video pilot
 
 - **Description:** Compile output quality, language, performance, usage, license and recovery evidence; define invited cohort/global cap and separately gated future paid expansion.
@@ -764,3 +776,252 @@ Product scope and architecture: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). A
 - **Test requirements:** 30/45/60-second fixture matrix, language human review, render load, abuse/ownership, budget failure, restoration and retained media evidence.
 - **Priority:** P1. **Complexity:** M.
 - **Definition of Done:** Product and engineering approve pilot evidence and resource cap; remaining browser evidence is completed outside this chat before release.
+
+Developer implementation/evidence (2026-11-14): [`VID-07.md`](../engineering/VID-07.md). Offline matrix, actual speech/export check, resource/file evidence, bounded production invites, regression fixes and fail-closed candidate-bound readiness tooling implemented. Full check/build passed (274 tests). **Release remains NO-GO**: independent QA/review, browser/device results, native-speaker caption/sync review, coordinated database/media restore and product/engineering sign-off are unapproved. No release or paid activation is implied.
+
+## E16. Video storyboard and narration upgrade
+
+### VID-08 — Storyboard, motion specification and review artifacts
+
+- **Authorization:** owner requested VID-08 on 2026-11-15; this authorizes the specification/design/sample task, not automatic approval of new designs or live narration.
+- **Deliverables:** [VID-08 specification](../engineering/VID-08.md), [Stitch design system](../design/vid08/DESIGN.md), desktop/mobile Choose voice and Storyboard preview drafts, a 30-second actual renderer/FFmpeg silent motion sample, provider licensing/free-test decision and reproducible generation/evidence.
+- **Acceptance:** grounded source spans and validated registry/timing rules; clear My voice/AI voice path; readable relevant scene examples; real exported H.264 720×1280/30fps sample and decoded-frame inspection; safe commercial activation boundary; explicit design/motion review gate.
+- **Validation:** targeted script lint, worker TypeScript build and actual sample media inspection. No production changes, browser tests, API synthesis or database mutations.
+- **Status:** IMPLEMENTATION_COMPLETE; new design/motion approval, independent review and QA pending.
+- **Definition of Done:** owner reviews the four new Stitch drafts and motion specimen before VID-09–VID-11 production work. Existing release gates remain open.
+
+VID-09–VID-12 retain the proposed scope/dependencies in [VIDEO_UPGRADE_PLAN.md](../product/VIDEO_UPGRADE_PLAN.md); no implementation or acceptance approval is inferred from VID-08 artifact generation.
+
+### VID-09 — Semantic source storyboards and phrase alignment
+
+- **Authorization:** owner approved the VID-08 motion sample and requested VID-09 on 2026-11-15; no blanket Stitch-screen approval is inferred.
+- **Scope:** Groq-primary/Gemini-fallback structured grouping, grounded registry selection, exact source spans/application-derived quotes, readable safe fallback, owner/version cache and narration phrase alignment. Optional metadata persists on new projects/exports; old projects remain compatible.
+- **Acceptance:** source coverage without invented facts/code/assets; provider and quota failures recover without blocking creator voice; repeated/owned requests reuse plans; timing derives from actual matching automatic captions and owned audio, with manual/custom state explicit; edit preservation and migration compatibility.
+- **Evidence:** [VID-09.md](../engineering/VID-09.md), seven new regressions, existing video/component/HTTP regression checks, type/lint/build checks and real development Mongo schema smoke. A direct Hindi fixture hit Groq quota and exercised fallback; a subsequent authenticated English-reference journey created an AI storyboard and exported/downloaded a real MP4. No browser tests or native-speaker approval.
+- **Status:** IMPLEMENTATION_COMPLETE; independent review and QA pending. VID-10 motion, VID-11 synthesis and VID-12 release evidence are separate.
+
+### VID-10 — Relevant motion templates and shared animated preview
+
+- **Authorization:** owner requested VID-10 after approving the VID-08 motion sample. Existing editor/reference design was checked before changes; new screen-detail approval is not inferred.
+- **Scope:** trusted phone/notebook/ingredients/wallet/sequence motion, qualitative comparison/process/closing templates and typography fallback; exact native-text foreground/shared vector preview/export composition; versioned v2 projects with preserved v1 manifests and explicit existing-storyboard upgrade.
+- **Acceptance:** source-supported assets, no arbitrary SVG/code/URLs or fake values, bounded settling motion/reduced-motion behavior, readable native text/labels, no per-frame preview server traffic, immutable old exports, actual 30/45/60-second output and decoded-frame consistency.
+- **Validation:** 291 non-browser tests passed, two opt-in skips; real renderer matrix and migration reruns; API/worker types/build, web production build/typecheck, lint, architecture/diff checks. A discovered terminal-job publication race was repaired and regression-tested. Live result and evidence are recorded in [VID-10.md](../engineering/VID-10.md).
+- **Status:** IMPLEMENTATION_COMPLETE; independent review and manual/browser/device/native-speaker QA remain pending. No generated narration/provider activation or public rollout.
+
+### VID-11 delivery subtasks
+
+- Implemented: server-only ElevenLabs timestamp adapter; validated source timing and fallback; optional media/export provenance; additive migration 007.
+- Implemented: atomic shared/per-creator reservation caps, owned caching, idempotency, explicit regeneration and ambiguous-failure recovery.
+- Implemented: My voice/AI voice selection, existing samples, consent, activity, listening and explicit measured-duration replacement.
+- Verified: one non-commercial Hindi generation through normalization, caption timing and MP4; existing creator-voice regressions. See [VID-11.md](../engineering/VID-11.md).
+- Pending: native-speaker Hindi/Hinglish pronunciation/caption review and device/manual QA; commercial account/license before commercial rollout. Broader integrated release matrix remains VID-12.
+
+### VID-12 — Integrated quality evidence
+
+- Implement a repeatable six-case 30/45/60-second renderer matrix covering both narration metadata paths and fitness/food/education/finance subjects. Label synthetic fixtures explicitly.
+- Verify decoded MP4/audio, native-text overflow rejection, preview/export parity and restored-copy checksums; reuse retained real speech without new synthesis.
+- Bind full check/build/test reports to candidate identity and extend existing readiness rather than bypassing earlier review/security/restore gates.
+- Retain quota/timeout/idempotency/ownership/expiry/deletion/legacy regressions; test no-go behavior for missing or stale evidence.
+- Record real-speech, independent rendered-quality, Hindi/Hinglish pronunciation/sync and device QA as pending until supplied. Commercial licensing and coordinated restore remain release blockers. See [VID-12.md](../engineering/VID-12.md).
+
+### VID-10 follow-up — Professional explanatory graphics (2026-11-16)
+
+- **Authorization:** owner rejected empty/repeated scenes in the supplied export and requested improved graphics across generated videos.
+- **Scope:** new shared v3 composition; distinct overload/sorting/action/result scenes; food, travel, calendar and concept coverage; existing refresh flow/default creation; additive validator migration 008.
+- **Acceptance:** exact reference rerender has relevant visible graphics; original audio/captions are preserved; preview/export composition agrees; old styles and authored edits remain compatible; no extra AI calls.
+- **Validation:** regression tests plus actual MP4/audio packet/frame inspection, migration reruns and production bundle/type/lint checks. Human visual/device approval stays pending.
+- **Evidence:** [VIDEO_VISUAL_QUALITY.md](../engineering/VIDEO_VISUAL_QUALITY.md).
+
+### VID-10/VID-06 QA — Algorithm relevance and export eligibility
+
+- Add linear/binary-search source evidence and an actual, explicitly labelled sorted-array teaching demonstration; verify binary probes and linear iteration mathematically.
+- Remove arbitrary whole-script object fallback and repair generated filler labels while preserving source spans, custom edits and narration/captions.
+- Add rerunnable migration 009, cache invalidation and exact reported Hindi-video render evidence.
+- Explain exhausted exports with renewal/refresh and saved-download access. Existing downloads do not require another slot. Apply the owner's approved local limit of 10 without resetting counters; production pilot remains capped at three.
+- Record full regression, build and applied runtime verification. Human visual/device approval remains pending.
+
+## STOR-01 — Cloudflare R2 Standard generated-media storage
+
+- **Date/authorization:** 2026-11-26; owner requested task creation and planning.
+- **Priority/size/status:** P1 / L / DEFERRED; planning complete, implementation and independent review/QA pending.
+- **Business outcome:** private media available across separate API/worker hosts, with bounded free-tier usage and an upgrade path.
+- **Dependencies:** existing VID-02/VID-05 architecture; R2 credentials/private test bucket before live validation.
+- **Scope:** shared storage adapter, backend-aware metadata, local compatibility, authorized signed playback/download, differentiated retention, atomic usage accounting, resumable migration, rollback and operational evidence.
+- **Subtasks:** STOR-01.1 contracts/configuration → STOR-01.2 adapter/worker/reservations → STOR-01.3 access/delivery → STOR-01.4 retention/UX → STOR-01.5 migration/rollback → STOR-01.6 tests and rollout evidence.
+- **Acceptance/Definition of Done:** detailed per-subtask criteria, failure cases, live smoke, compatibility, review/QA and migration boundaries in [CLOUDFLARE_R2_PLAN.md](../engineering/CLOUDFLARE_R2_PLAN.md).
+- **Exclusions:** no account activation, billing change, runtime migration, quota reset or new AI-provider call as part of planning. No unlimited-free or permanent-archive claim.
+
+STOR-01 is DEFERRED by owner steering on 2026-11-27. Do not implement or activate Cloudflare until explicitly resumed; see the plan deferral note.
+
+## E17 — Evidence-backed creation pilot
+
+All tasks are P1 additive work. The [PRD pilot requirements](../product/PRD.md#20-evidence-backed-creation-pilot-p1) and [engineering design](../engineering/ENGINEERING_DESIGN.md#101-evidence-backed-creation-pilot) define scope. Progress is tracked in [TASK.md](TASK.md#evidence-backed-creation-pilot).
+
+### E17-S1 — Verify a script before recording (RAG-UC1)
+
+#### RAG-01 — Confirm source coverage and establish the comparison
+
+- **Description and objective:** Establish whether Hindi education creators have enough usable evidence for a pilot that saves fact-checking time.
+- **Implementation details and subtasks:** Product/research gathers real topic briefs with participant consent. Data engineering audits permitted sources for applicable publications, corrections, date/region metadata, freshness, retrieval reliability and cost. QA builds a small query set with expected support and records the current workflow and metrics.
+- **Dependencies:** None. Inspect the existing RS-03/04, DISC-01 and AI-04/05 flows as baselines.
+- **Acceptance criteria:** Record the selected niche, language and supported topic band, approved source register, baseline sample, agreed coverage and budget limits, evaluation protocol and go/no-go. Include valid, stale, missing and conflicting-source cases. Log coverage gaps and stop progression for a cohort with insufficient source coverage.
+- **Test requirements:** Repeat source retrieval on the audit set and independently spot-check authority, dates, applicability and permissions. Keep creator briefs private.
+- **Priority / complexity:** P1 / M.
+- **References:** [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1), [source feasibility](../research/RS-02_FEASIBILITY.md), [source audit and baseline protocol](../research/RAG-01_SOURCE_AUDIT.md).
+- **Definition of Done:** Record the consented creator baseline and source decision. The owner authorized technical implementation after the source audit on 2026-12-01. The creator baseline remains required for RAG-05.
+
+#### RAG-02 — Retrieve and resolve relevant source evidence
+
+- **Description and objective:** Give the script pipeline evidence that matches the creator’s topic, geography and time window, including when an Explore idea has no attached sources.
+- **Implementation details and subtasks:** Backend uses the existing research and MongoDB records for idea evidence and bounded lexical topic lookup. Resolve source IDs, applicability, dates and corrections. Return a typed evidence bundle and coverage with a short provenance projection. Check query plans, permissions and request bounds. Use optional coarse location with consent.
+- **Dependencies:** RAG-01 source audit, RS-03, RS-04, DISC-01.
+- **Acceptance criteria:** Relevant sources are returned for seeded supported topics, duplicate/stale/superseded records are handled, and empty or contradictory cases expose the correct limitation. A broader source is labelled as such. Only admitted source IDs and server-resolved links appear. Private briefs and creator-scoped context stay out of shared records.
+- **Test requirements:** Unit relevance and conflict fixtures, MongoDB query/integration tests, no-source/outage tests and cross-creator isolation.
+- **Priority / complexity:** P1 / L.
+- **References:** [engineering design §10.1](../engineering/ENGINEERING_DESIGN.md#101-evidence-backed-creation-pilot), [database design §8](../database/DATABASE_DESIGN.md#8-vector-and-full-text-strategy).
+- **Definition of Done:** Retrieval passes the audited query set and the documented evidence contract is available to Generation and UI fixtures.
+
+#### RAG-03 — Generate a draft with checked claim-to-source references
+
+- **Description and objective:** Carry evidence into angle selection and scripting, then give the creator source checks for material factual lines.
+- **Implementation details and subtasks:** Generation reuses one bounded evidence set for both stages. Validate structured claim anchors against source IDs, excerpts and fact applicability. Put unresolved statements into editor review metadata. Add optional revision-bound provenance to existing contracts and persistence only where needed. Protect ownership and existing provider, operation and credit behavior.
+- **Dependencies:** RAG-02, AI-04, AI-05, SAFE-01, CR-02.
+- **Acceptance criteria:** Supported claims have valid references. Wrong date, wrong applicability, fabricated reference and conflicting evidence fixtures cannot place those claims in the copyable script as established facts. A source outage yields a labelled editable fallback or the existing recoverable error path. Replays never double-charge and old assets still load.
+- **Test requirements:** Provider-contract and claim-validation fixtures, ignored source instructions, legacy compatibility, owner isolation, queue and credit failure regressions. Update schema artifacts and add migration tests if persistence changes.
+- **Priority / complexity:** P1 / L.
+- **References:** [engineering design §10.1](../engineering/ENGINEERING_DESIGN.md#101-evidence-backed-creation-pilot), [generation operations](../engineering/AI_GENERATION.md).
+- **Definition of Done:** Generation integration proves Explore-to-Script provenance survives reload, and independent review signs off claim handling and compatibility.
+
+#### RAG-04 — Let creators check sources inside the script editor
+
+- **Description and objective:** Make fact-checking quick enough that creators can stay in the editor and finish a draft.
+- **Implementation details and subtasks:** Design reviews source drawer and review-state copy in the existing screens. Frontend renders claim anchors, clickable source metadata and separate unresolved notes. Preserve text, scroll and focus. Mark edited claim text for recheck. Follow the current copy/save and script-to-video flow from the reviewed content.
+- **Dependencies:** FE-09, RAG-02 contract for fixture work, RAG-03 for integration.
+- **Acceptance criteria:** On phone and desktop, a creator can open the source for a displayed claim, return to the edited draft, understand coverage, and copy without including unresolved suggestions. A missing citation link or failed generation keeps the draft usable. Editing a claim invalidates its old attribution until rechecked.
+- **Test requirements:** Component coverage, keyboard and responsive checks, Chrome manual QA and end-to-end search-to-editor regression with fallback and edits.
+- **Priority / complexity:** P1 / M.
+- **References:** [user flows §4.1](../design/USER_FLOWS.md#41-evidence-backed-creation-pilot), [screen inventory](../design/SCREEN_INVENTORY.md#4-review-status).
+- **Definition of Done:** Approved screen states, independent review and QA evidence include the normal, uncertain and edited-claim journeys.
+
+#### RAG-05 — Compare sourced scripts with the current flow
+
+- **Description and objective:** Validate that creators finish faster and retain factual accuracy before expanding retrieval features.
+- **Implementation details and subtasks:** Product and QA run the agreed 8–12 creator comparison with comparable briefs in counterbalanced order and matched provider settings. Audit sources independently, record completion, time, edit counts, cost and latency, and include sparse/conflicting evidence. Capture an enable/disable and rollback decision.
+- **Dependencies:** RAG-01, RAG-03, RAG-04, QA-04 evaluation baseline.
+- **Acceptance criteria:** Report paired outcomes, completion, audited citation quality, operational budget and study limitations against the pre-agreed thresholds in PRD §20. Include unsuccessful sessions. Record go or no-go and why.
+- **Test requirements:** Cohort flag and rollback checks, manual QA of real-topic journeys, independent citation audit and baseline comparison.
+- **Priority / complexity:** P1 / M.
+- **References:** [PRD validation](../product/PRD.md#validation-and-rollout-decisions), [release evidence](DEFINITION_OF_DONE.md#4-release-evidence).
+- **Definition of Done:** Product and engineering review the findings. Expansion tasks require a recorded go.
+
+### E17-S2 — Find an angle worth filming (RAG-UC2)
+
+#### RAG-06 — Ground Explore angles in relevant, dated sources
+
+- **Description and objective:** Reduce the time to choose a filmable angle for a creator’s own audience.
+- **Implementation details and subtasks:** Discovery retrieves topic-relevant source records using RAG-02 and stores validated evidence links for generated angles without sharing private context. Frontend shows a feasible filming suggestion, actual scope and coverage labels. The existing Script workflow rechecks the evidence on handoff. Run a paired Explore evaluation.
+- **Dependencies:** RAG-02, RAG-05 go, DISC-01.
+- **Acceptance criteria:** Selected angles stay stable when opened in Script. Fresh, relevant evidence is traceable from each sourced result. Missing coverage yields labelled brainstorming or refinement, including when a query is regional but sources are national. Meet the selection-time, selection-rate and trend-label gates in PRD §20 before expanding.
+- **Test requirements:** Multilingual query fixtures, stale/empty/category-mismatch cases, ownership and idempotency regressions, manual Chrome QA and paired creator comparison.
+- **Priority / complexity:** P1 / L.
+- **References:** [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1), [discovery API notes](../research/DISC-01_DISCOVERY_APIS.md).
+- **Definition of Done:** Reviewed rollout decision includes verified evidence handoff, honest fallback and measured creator benefit.
+
+**Technical rehearsal on 2026-12-01**
+
+The RAG-05 evaluator reports a hold with zero participants and no completed pairs. The existing Explore search returns a stable idea ID when the same generated result is replayed. In the Hindi and English query fixtures, an enrolled creator could open the Hindi result and generate from its reviewed source, and a nonmember received the ordinary idea detail. When the source expired between selection and drafting, generation rechecked it, returned a recoverable source error and preserved the prior draft and credit balance. The rehearsal used an in-memory catalogue and fixture provider responses.
+
+**Implementation sequence after the study decision**
+
+1. Add a separately gated Explore path using the existing reviewed source register and discovery search. Resolve a bounded set of evidence for the submitted topic and require each generated angle to cite an applicable source. Keep provider inputs to the submitted query, requested output settings and reviewed public excerpts. Store the accepted angle and validated source IDs with its stable idea reference.
+2. Present a filming suggestion, source title, publication date and source geography on the results. Regional queries with only broader records can offer general background or a labelled brainstorming angle. Stale, unrelated or unavailable evidence produces a labelled brainstorming or refinement result. A source publication date alone cannot substantiate a trend.
+3. Reuse the stable idea identity when opening Script. The current checked generation rechecks evidence but creates a default source-based angle. Pass the selected angle into that step and revalidate the exact source association before using it. Keep cohort-specific evidence metadata scoped to its creator since the generated catalogue can deduplicate ideas across accounts.
+4. Verify replay, expiry between search and drafting, scope mismatch, empty coverage, cross-account behavior and Chrome journeys. Run the paired Explore comparison with a confirmed operating budget and the selection-time, completion and label criteria in PRD §20.
+
+### E17-S3 — Read a natural regional-language draft aloud (RAG-UC3)
+
+#### RAG-07 — Pilot reviewed phrasing examples for one regional variety
+
+- **Description and objective:** Reduce read-aloud rewrites while preserving what the creator wants to say.
+- **Implementation details and subtasks:** Language reviewers select one variety based on demand and available speakers. Curate permitted short examples with language, script, content format, usage rights and review version. Generation selects bounded, matching examples separately from factual evidence. Compare the same briefs and facts with and without examples.
+- **Dependencies:** RAG-03, RAG-05 go, LANG-02, availability of native reviewers and permitted examples.
+- **Acceptance criteria:** Matching examples guide cadence without leaking into citations or introducing facts. The creator’s language/script choice holds and missing examples use the normal drafting path. Meet the rewrite, read-aloud and factual/language gates in PRD §20 before enabling a variety.
+- **Test requirements:** Style-selection and empty-catalog fixtures, citation and fact regression, language/script checks and paired native-speaker read-aloud review.
+- **Priority / complexity:** P1 / M.
+- **References:** [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1), [language evaluation](../engineering/LANGUAGE_EVALUATION.md).
+- **Definition of Done:** Reviewers approve the example set and product records a variety-specific rollout decision with quality evidence.
+
+- **Preparation:** The [Bhojpuri review packet](../research/RAG-07_REGIONAL_PHRASING.md) contains provisional examples, their rights and review fields, the current Hindi source-line constraint and the paired scoring procedure.
+
+## E18 — Instagram Reels publishing Phase 1
+
+All seven tasks are P1. Take one task at a time. The [Phase 1 specification](../engineering/INSTAGRAM_REELS_PHASE1.md) is the technical reference for each task. Use the usual implementation, independent review and QA handoffs.
+
+### E18-S1 — Connect Instagram and reuse a ready export
+
+#### IGP-01 — Verify Meta access and export delivery
+
+- **Objective:** Confirm a real CreatorPulse export can reach Instagram and be processed.
+- **Subtasks:** Record current Meta permissions, access and test account needs. Inspect a representative existing MP4, prove temporary staging HTTPS delivery to Meta, and record version, latency and redacted evidence. Recommend go/no-go and the delivery decision.
+- **Dependencies:** VID-05 and VID-06 export baseline. Live proof needs a team-managed professional test account, approved fixture, Meta app access and staging HTTPS.
+- **Acceptance and tests:** An authorized sample fetches and reaches ready-container status. Verify expiration and that the rest of the Library remains private. Record any missing prerequisites and the manual path. A live post requires explicit approval of the test account, video and caption.
+- **Size and DoD:** M. Independent review accepts the evidence or records a specific no-go. Owner authorized IGP-02 implementation while live verification continues.
+- **Implementation:** Repeatable media inspection, temporary HTTPS checks, and container creation/status tooling are in `scripts/igp01-*.mjs`. Private stdin supplies test tokens; durable receipts prevent replacement creation after an unknown response. MP4, public HTTPS and live Meta checks pass. The approved sample reached `FINISHED` in 61.876 seconds, followed by link expiry; no publication was requested. See the redacted live-container evidence.
+
+#### IGP-02 — Connect and disconnect one Instagram account
+
+- **Objective:** Let creators authorize the right account once and see when it needs reconnecting.
+- **Subtasks:** Implement OAuth initiation, callback validation, minimal scopes, encrypted tokens, safe account summary, expiry/refresh, disconnect and provider revocation lifecycle.
+- **Dependencies:** ID-01. Owner authorized implementation alongside IGP-01 on 2026-12-01; live validation remains required.
+- **Acceptance and tests:** Fake-provider and route tests cover state binding and replay, declined scope, expiry, disconnect, creator isolation and log redaction. On reconnect, pending publication retains its original destination and requires new confirmation if the link changed.
+- **Size and DoD:** L. OAuth contracts, migration where needed, independent security review and connection QA are recorded.
+- **Implementation:** Connection API and Settings/callback UI, encrypted durable persistence in migration 014, expiry/reconnect checks, local disconnect with retryable Meta revocation, and signed deauthorization are implemented. `npm run test:igp` passes 24 tests. Disposable MongoDB verifies migration rerun, schema, encryption, compare-and-swap writes and disconnect. Live OAuth connects the official account and persists encrypted credentials in Atlas. Live disconnect revoked the original system-user token at Meta, and reconnect and Check connection passed on 2026-12-03. Independent security review remains pending.
+
+#### IGP-03 — Deliver the confirmed MP4 to Meta
+
+- **Objective:** Publish the chosen file from private storage through a temporary handoff.
+- **Subtasks:** Reuse video ownership and path resolution. Inspect compatible export bytes. Add the spike-verified HTTPS handoff, using only an expiring authorization for the specified export and job. Add revocation and cleanup.
+- **Dependencies:** IGP-02, VID-05.
+- **Acceptance and tests:** Correct export and compatible media are served to Meta under a valid grant. Tampered, expired, revoked and mismatched requests fail. Test range/re-fetch behavior, near-expiry and missing files. Verify existing preview/download and original retention.
+- **Size and DoD:** M. Integration tests and public staging delivery evidence pass before publish orchestration starts.
+- **Implementation:** The server-only grant binds the confirmed job, owner, export digest and destination. The delivery route supports full and repeated range requests, with expiry on disconnect or job revocation. Migration 015 creates the grant collection and TTL index. Local and public HTTPS staging, renderer smoke and automated regression tests passed. The public staging check used explicit Cloudflare edge resolution.
+
+### E18-S2 — Confirm and publish one Reel
+
+#### IGP-04 — Add durable Instagram publish jobs and receipts
+
+- **Objective:** Safely publish one confirmed Reel and recover its result through timeouts and worker restarts.
+- **Subtasks:** Add owner-scoped REST, job records and indexes, atomic idempotent intent, queue replay handling, Meta container and quota lifecycle, bounded polling and submission reconciliation. Bind the reviewed export, account and caption to the job.
+- **Dependencies:** IGP-03, VID-05.
+- **Acceptance and tests:** Confirmed readiness produces a single publication receipt. Concurrent submits share one job. Account disconnect blocks unsent work. Fault injection covers timeout or crash during publish, expired container, quota, lost media ID and provider error. Ambiguous result is reconciled without a second publish attempt.
+- **Size and DoD:** L. Fake adapter integration and database tests pass. Independent review signs off on state transitions and duplicate safeguards.
+- **Implementation:** Owner-scoped confirmation and receipt endpoints, a durable MongoDB outbox, a BullMQ consumer and a Meta Unified Login publishing adapter are implemented. The runner fences the publish request and rechecks ambiguous results against the same container. Fresh confirmation can retry definitive failures. The same active job is reused for duplicate requests, and prior delivery links cannot become valid again. Independent review and the approved live Reel remain pending.
+
+#### IGP-05 — Build the export-to-Instagram creator flow
+
+- **Objective:** Enable creators to publish without leaving the export workflow and recover from common failures.
+- **Subtasks:** Add the action to ready video and Library. Preserve the export across OAuth, verify video/account/caption and applicable placement on confirmation, expose status and receipt, and keep manual fallback.
+- **Dependencies:** IGP-04, VID-06.
+- **Acceptance and tests:** Chrome and component tests confirm the same export and destination are shown before send, cancellation leaves the export unchanged, reload resumes status, and a confirmed receipt opens the right Reel. Test keyboard, mobile and desktop, expiry, disconnect, provider rejection, unknown result and manual caption copy/download.
+- **Size and DoD:** M. Product reviews the interaction states. Independent code review and manual QA validate the flow.
+- **Implementation:** Export and Library links open the review for the selected export. The existing OAuth state pins the return to that export. The screen shows the connected destination, exact MP4 preview, editable post caption, feed choice, saved status and verified receipt link. It offers manual sharing, reconnect, and a read-only check for uncertain outcomes. Live publication is tracked separately in IGP-06. Interaction review and independent sign-off are pending.
+
+### E18-S3 — Validate and release in stages
+
+#### IGP-06 — Verify a test post and prepare Meta App Review
+
+- **Objective:** Prove end-to-end publication and document requirements for external creator accounts.
+- **Subtasks:** Run approved managed-account smoke and negative paths. Record exact video/account/caption, published Reel evidence, timing, QA and review outcomes. Prepare Meta reviewer walkthrough, requested permissions and privacy/deletion materials.
+- **Dependencies:** IGP-05, approved live test destination and content.
+- **Acceptance and tests:** One approved test Reel appears on the selected account with expected video/audio/captions, and repeated confirmation produces no extra post. Chrome QA and worker recovery checks pass. Review packet is ready.
+- **Size and DoD:** M. Product, engineering and QA accept the redacted evidence. Submission and access grant status are recorded.
+- **Status:** The initial managed test failed playback. A follow-up with direct byte upload verified the full 34-second Reel, exact caption, destination and duplicate protection. The [review packet](../engineering/IGP-06_META_APP_REVIEW.md) records the evidence, required delivery fix, and remaining submission materials.
+
+#### IGP-07 — Release to an approved creator cohort
+
+- **Objective:** Validate creator value at limited scale and keep rollback available.
+- **Subtasks:** Confirm Meta Advanced Access for external creators, review existing video readiness and eligible narration paths, configure cohort access and ship the rollout and rollback runbook.
+- **Dependencies:** IGP-06, Meta App Review/Business Verification and required permissions, applicable VID-07/VID-12 release gates.
+- **Acceptance and tests:** Approved creator cohort can publish. Ineligible accounts retain manual options. Feature disable stops new submissions and keeps reconciliation for sent requests. Report first-publish completion, latency, time saved, errors and unintended/duplicate posts.
+- **Size and DoD:** M. Product and engineering record staged rollout decision and monitored results against the agreed gates.
+- **Status:** BLOCKED for external activation. [Operational preparation](../engineering/IGP-07_CREATOR_ROLLOUT.md) uses the existing creator UUID allowlist, defines staged admission and reconciliation-preserving rollback, and adds aggregate publishing reporting. IGP-06 playback, Meta access approval, video readiness and an approved roster remain open.

@@ -2,9 +2,12 @@ import {
   AiProviderError,
   GenerationSchemaError,
   parseGeneratedContent,
+  cleanGeneratedScript,
   type GenerationRequest,
+  type ProviderErrorCode,
   type ProviderTelemetry,
 } from "@creator-pulse/contracts";
+export { shortFormGuidance } from "./short-form-guidance.js";
 
 export function validateScript(value: unknown, request: GenerationRequest) {
   const content = parseGeneratedContent(value, request);
@@ -14,11 +17,31 @@ export function validateScript(value: unknown, request: GenerationRequest) {
       "AI output duration does not match request",
       false,
     );
-  return content;
+  const script = cleanGeneratedScript(content.script, content.language);
+  return { ...content, script };
 }
 
 export type AiEnvironment = Record<string, string | undefined>;
 export type ProviderName = "groq" | "gemini";
+
+export class AiRoutingError extends AiProviderError {
+  constructor(
+    public readonly primaryCode: ProviderErrorCode,
+    public readonly fallbackCode: ProviderErrorCode,
+    failure: AiProviderError,
+    public readonly recoveryCode?: ProviderErrorCode,
+  ) {
+    super(failure.code, failure.message, failure.retryable);
+  }
+}
+
+class PrimaryRateLimitError extends AiProviderError {
+  constructor(readonly retryAt: number) {
+    super("rate_limited", "Groq request rate limited", true);
+  }
+}
+
+const MAX_RECOVERY_WAIT_MS = 8_000;
 export function aiMode(env: AiEnvironment): "fake" | ProviderName {
   const mode = (env.AI_PROVIDER ?? "groq").trim().toLowerCase();
   if (mode === "fake" || mode === "groq" || mode === "gemini") return mode;
@@ -48,22 +71,71 @@ export class JsonAiClient {
     prompt: string,
     validate: (value: unknown) => T,
     maxTokens = 4000,
+    options?: { recoverScript?: boolean },
   ): Promise<{ value: T; telemetry: ProviderTelemetry }> {
     try {
       return await this.attempt(this.name, prompt, validate, maxTokens);
     } catch (error) {
-      // One-way, one attempt per provider. Never fall back recursively or repeat
-      // quota errors. Business/safety checks run after this boundary.
       if (this.name !== "groq") throw error;
-      const result = await this.attempt("gemini", prompt, validate, maxTokens);
-      return {
-        ...result,
-        telemetry: {
-          ...result.telemetry,
-          fallbackFrom: "groq",
-          fallbackReason: normalizeError(error).code,
-        },
-      };
+      const primary = normalizeError(error);
+      try {
+        const result = await this.attempt(
+          "gemini",
+          prompt,
+          validate,
+          maxTokens,
+        );
+        return {
+          ...result,
+          telemetry: {
+            ...result.telemetry,
+            fallbackFrom: "groq",
+            fallbackReason: primary.code,
+          },
+        };
+      } catch (error) {
+        const fallback = normalizeError(error);
+        const wait =
+          primary instanceof PrimaryRateLimitError
+            ? Math.max(0, primary.retryAt - Date.now())
+            : undefined;
+        const repair =
+          primary.code === "malformed_output" ||
+          primary.code === "partial_output";
+        if (
+          options?.recoverScript &&
+          (repair || (wait !== undefined && wait <= MAX_RECOVERY_WAIT_MS))
+        ) {
+          try {
+            if (wait)
+              await new Promise<void>((resolve) => setTimeout(resolve, wait));
+            return await this.attempt(
+              "groq",
+              repair
+                ? `${prompt}\nReturn one complete JSON object with all required fields and the exact requested metadata.`
+                : prompt,
+              validate,
+              maxTokens,
+              Math.min(this.timeoutMs, MAX_RECOVERY_WAIT_MS),
+            );
+          } catch (error) {
+            const recovery = normalizeError(error);
+            throw new AiRoutingError(
+              primary.code,
+              fallback.code,
+              recovery,
+              recovery.code,
+            );
+          }
+        }
+        throw new AiRoutingError(
+          primary.code,
+          fallback.code,
+          options?.recoverScript && fallback.code === "quota_exhausted"
+            ? primary
+            : fallback,
+        );
+      }
     }
   }
 
@@ -72,6 +144,7 @@ export class JsonAiClient {
     prompt: string,
     validate: (value: unknown) => T,
     maxTokens: number,
+    timeoutMs = this.timeoutMs,
   ) {
     const started = Date.now();
     const key =
@@ -87,7 +160,7 @@ export class JsonAiClient {
         ? (this.env.GROQ_MODEL ?? "qwen/qwen3.8-27b")
         : (this.env.GEMINI_MODEL ?? "gemini-3.5-flash");
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const url =
         provider === "groq"
@@ -139,6 +212,17 @@ export class JsonAiClient {
           dailyQuota = /per day|daily|requests per day/i.test(
             errorBody?.error?.message ?? "",
           );
+          const retryAfter = response.headers.get("retry-after")?.trim();
+          if (
+            provider === "groq" &&
+            !dailyQuota &&
+            retryAfter &&
+            /^\d+(?:\.\d+)?$/.test(retryAfter)
+          ) {
+            throw new PrimaryRateLimitError(
+              Date.now() + Number(retryAfter) * 1000,
+            );
+          }
         }
         const code =
           response.status === 429

@@ -1,0 +1,31 @@
+{
+  "testedAt": "2026-11-15T07:27:18.901Z",
+  "mode": "fallback",
+  "provider": "none",
+  "sceneCount": 3,
+  "calls": [
+    {
+      "provider": "groq",
+      "status": 429
+    }
+  ],
+  "spans": [
+    {
+      "quote": "पढ़ाई से पहले फोन को थोड़ा दूर रख दें। ",
+      "title": "पढ़ाई से पहले फोन को थोड़ा दूर",
+      "asset": "none"
+    },
+    {
+      "quote": "आज का एक छोटा काम कॉपी में लिख लें। ",
+      "title": "आज का एक छोटा काम कॉपी में लिख",
+      "asset": "none"
+    },
+    {
+      "quote": "पहले तैयारी करें, फिर एक काम करें और फिर छोटा ब्रेक लें।",
+      "title": "पहले तैयारी करें, फिर एक काम",
+      "asset": "none"
+    }
+  ],
+  "timing": "provisional",
+  "wholeDuration": 30
+}

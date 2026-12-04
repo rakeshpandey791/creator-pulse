@@ -3,7 +3,8 @@
   "compilerOptions": { "composite": true, "outDir": "dist", "rootDir": "src" },
   "references": [
     { "path": "../../packages/contracts" },
-    { "path": "../../packages/ai" }
+    { "path": "../../packages/ai" },
+    { "path": "../../packages/video" }
   ],
   "include": ["src/**/*.ts"]
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import {
   ApiError,
@@ -26,12 +26,15 @@ export default function ExplorePage() {
     "recommended",
   );
   const [topicBrief, setTopicBrief] = useState("");
-  async function search(nextQuery = submitted) {
+  const searchId = useRef(0);
+  async function search(nextQuery: string) {
     const token = getAccessToken();
     if (!token) {
       window.location.href = "/login";
       return;
     }
+    const id = ++searchId.current;
+    setItems([]);
     setLoading(true);
     setError("");
     try {
@@ -39,23 +42,28 @@ export default function ExplorePage() {
         q: nextQuery || undefined,
         limit: 20,
       });
-      setItems(result.items);
+      if (id === searchId.current) setItems(result.items);
     } catch (cause) {
+      if (id !== searchId.current) return;
       setError(
         cause instanceof ApiError
           ? cause.message
           : "Search is unavailable right now.",
       );
     } finally {
-      setLoading(false);
+      if (id === searchId.current) setLoading(false);
     }
   }
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const composing = params.get("compose") === "1";
     setNewScriptMode(composing);
-    if (params.get("mode") === "own-topic") setPlannerMode("own-topic");
-    void search("");
+    if (params.get("mode") === "own-topic") {
+      chooseOwnTopic();
+    } else void search("");
+    return () => {
+      searchId.current++;
+    };
   }, []);
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -64,10 +72,12 @@ export default function ExplorePage() {
     void search(nextQuery);
   }
   function chooseOwnTopic() {
+    searchId.current++;
     setPlannerMode("own-topic");
     setSubmitted("");
     setItems([]);
     setError("");
+    setLoading(false);
   }
   return (
     <DiscoveryShell active="explore">
@@ -103,7 +113,13 @@ export default function ExplorePage() {
                   : "planner-option"
               }
               type="button"
-              onClick={() => setPlannerMode("recommended")}
+              onClick={() => {
+                if (plannerMode === "recommended") return;
+                setPlannerMode("recommended");
+                setQuery("");
+                setSubmitted("");
+                void search("");
+              }}
             >
               <strong>Use a recommended idea</strong>
               <span>See what fits your niche and audience today.</span>
@@ -163,7 +179,7 @@ export default function ExplorePage() {
             <IdeaCardView key={idea.id} idea={idea} />
           ))}
         </div>
-      ) : (
+      ) : error ? null : (
         <EmptyDiscovery
           title="No close matches yet."
           message={

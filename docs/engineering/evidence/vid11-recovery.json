@@ -1,0 +1,17 @@
+{
+  "existingProviderAudioFound": true,
+  "seconds": 69.566984,
+  "characters": 1062,
+  "words": 198,
+  "targetSeconds": 30,
+  "newSynthesisRequests": 0,
+  "measuredDurationMessageVerified": true,
+  "savedFailureMessageCorrected": true,
+  "budgetsUnchanged": true,
+  "existingAudioUnchanged": true,
+  "totalReserved": 1971,
+  "automatedTestsPassed": 318,
+  "optInTestsSkipped": 2,
+  "webProductionBuild": "passed",
+  "apiReloaded": true
+}

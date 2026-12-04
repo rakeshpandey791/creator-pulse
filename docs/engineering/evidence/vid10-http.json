@@ -1,0 +1,19 @@
+{
+  "templateVersion": "saffron-v2",
+  "foregroundPreview": true,
+  "storyboardVersion": "storyboard-v2",
+  "storyboardMode": "ai",
+  "testedAt": "2026-11-15T08:16:04.395Z",
+  "processingEnabled": true,
+  "realAudioUpload": true,
+  "captionMode": "automatic",
+  "captionCount": 6,
+  "preview": "image/png",
+  "exportStatus": "succeeded",
+  "exportAttempts": 1,
+  "mp4Bytes": 2202516,
+  "sha256": "5c6d013c800801996e6f7f5fe63755ccfb69b166f8164fcd8bc3520c79dc2c39",
+  "repeatDownloadMatches": true,
+  "usedAllowance": 1,
+  "browserTested": false
+}

@@ -2,6 +2,7 @@ node_modules/
 dist/
 .next/
 .next-dev/
+.next-e2e/
 coverage/
 *.log
 .env
@@ -12,3 +13,8 @@ playwright-report/
 test-results/
 .ci-artifacts/
 .backups/
+.video-media/
+video-media/
+*.tsbuildinfo
+.reel-work/
+exports/

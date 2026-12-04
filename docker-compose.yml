@@ -43,13 +43,44 @@ services:
       NODE_ENV: production
       API_HOST: 0.0.0.0
       API_PORT: 3001
+      INSTAGRAM_ENABLED: ${INSTAGRAM_ENABLED:-false}
+      INSTAGRAM_PUBLISH_ENABLED: ${INSTAGRAM_PUBLISH_ENABLED:-false}
+      INSTAGRAM_UPLOAD_MODE: ${INSTAGRAM_UPLOAD_MODE:-url}
+      INSTAGRAM_MEDIA_ORIGIN: ${INSTAGRAM_MEDIA_ORIGIN:-}
+      META_APP_ID: ${META_APP_ID:-}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      INSTAGRAM_CONFIG_ID: ${INSTAGRAM_CONFIG_ID:-}
+      INSTAGRAM_REDIRECT_URI: ${INSTAGRAM_REDIRECT_URI:-}
+      INSTAGRAM_TOKEN_ENCRYPTION_KEY: ${INSTAGRAM_TOKEN_ENCRYPTION_KEY:-}
+      INSTAGRAM_CREATOR_IDS: ${INSTAGRAM_CREATOR_IDS:-}
+      ELEVENLABS_ENABLED: ${ELEVENLABS_ENABLED:-false}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ELEVENLABS_ENFORCE_APP_CHARACTER_CAPS: ${ELEVENLABS_ENFORCE_APP_CHARACTER_CAPS:-false}
+      ELEVENLABS_LICENSE: ${ELEVENLABS_LICENSE:-unconfigured}
+      ELEVENLABS_TEST_CREATOR_IDS: ${ELEVENLABS_TEST_CREATOR_IDS:-}
+      ELEVENLABS_MODEL_ID: ${ELEVENLABS_MODEL_ID:-eleven_multilingual_v2}
+      ELEVENLABS_VOICES_JSON: ${ELEVENLABS_VOICES_JSON:-[]}
+      ELEVENLABS_ACCOUNT_CHARACTER_CAP: ${ELEVENLABS_ACCOUNT_CHARACTER_CAP:-0}
+      ELEVENLABS_CREATOR_CHARACTER_CAP: ${ELEVENLABS_CREATOR_CHARACTER_CAP:-0}
+      VIDEO_MEDIA_ROOT: /workspace/video-media
+      VIDEO_JOBS_ENABLED: ${VIDEO_JOBS_ENABLED:-false}
+      VIDEO_PILOT_CREATOR_IDS: ${VIDEO_PILOT_CREATOR_IDS:-}
+      VIDEO_MONTHLY_EXPORT_LIMIT: ${VIDEO_MONTHLY_EXPORT_LIMIT:-3}
+      VIDEO_GLOBAL_MONTHLY_LIMIT: ${VIDEO_GLOBAL_MONTHLY_LIMIT:-100}
+      VIDEO_MAX_PENDING: ${VIDEO_MAX_PENDING:-10}
+      VIDEO_MAX_STORED_BYTES: ${VIDEO_MAX_STORED_BYTES:-4294967296}
+      VIDEO_MIN_FREE_BYTES: ${VIDEO_MIN_FREE_BYTES:-536870912}
+      VIDEO_WORK_BUDGET_BYTES: ${VIDEO_WORK_BUDGET_BYTES:-268435456}
+      VIDEO_MODEL_REVISION: ${VIDEO_MODEL_REVISION:-whisper-v1.9.5-base-60ed5bc3-captions-v2}
+      VIDEO_RENDERER_REVISION: ${VIDEO_RENDERER_REVISION:-saffron-v1-noto14ec4af4}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       AUTH_SECRET: ${AUTH_SECRET:-local-compose-secret-not-for-production}
-      MONGODB_URI: mongodb://mongodb:27017/creatorpulse
+      MONGODB_URI: mongodb://mongodb:27017/creatorpulse?replicaSet=rs0
       REDIS_URL: redis://redis:6379
       PROVIDER_MODE: ${PROVIDER_MODE:-mock}
       GEMINI_ENABLED: ${GEMINI_ENABLED:-false}
       AI_PROVIDER: ${AI_PROVIDER:-fake}
+      RAG_PILOT_CREATOR_IDS: ${RAG_PILOT_CREATOR_IDS:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-qwen/qwen3.8-27b}
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-20000}
@@ -57,6 +88,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     ports:
       - "${API_PORT:-3001}:3001"
+    volumes:
+      - creatorpulse-video-media:/workspace/video-media
     depends_on:
       mongodb:
         condition: service_healthy
@@ -86,7 +119,18 @@ services:
     environment:
       NODE_ENV: production
       WORKER_PORT: 3002
-      MONGODB_URI: mongodb://mongodb:27017/creatorpulse
+      VIDEO_MEDIA_ROOT: /workspace/video-media
+      VIDEO_JOBS_ENABLED: ${VIDEO_JOBS_ENABLED:-false}
+      VIDEO_PILOT_CREATOR_IDS: ${VIDEO_PILOT_CREATOR_IDS:-}
+      VIDEO_MONTHLY_EXPORT_LIMIT: ${VIDEO_MONTHLY_EXPORT_LIMIT:-3}
+      VIDEO_GLOBAL_MONTHLY_LIMIT: ${VIDEO_GLOBAL_MONTHLY_LIMIT:-100}
+      VIDEO_MAX_PENDING: ${VIDEO_MAX_PENDING:-10}
+      VIDEO_MAX_STORED_BYTES: ${VIDEO_MAX_STORED_BYTES:-4294967296}
+      VIDEO_MIN_FREE_BYTES: ${VIDEO_MIN_FREE_BYTES:-536870912}
+      VIDEO_WORK_BUDGET_BYTES: ${VIDEO_WORK_BUDGET_BYTES:-268435456}
+      VIDEO_MODEL_REVISION: ${VIDEO_MODEL_REVISION:-whisper-v1.9.5-base-60ed5bc3-captions-v2}
+      VIDEO_RENDERER_REVISION: ${VIDEO_RENDERER_REVISION:-saffron-v1-noto14ec4af4}
+      MONGODB_URI: mongodb://mongodb:27017/creatorpulse?replicaSet=rs0
       REDIS_URL: redis://redis:6379
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-1}
       GENERATION_WORKER_CONCURRENCY: ${GENERATION_WORKER_CONCURRENCY:-2}
@@ -98,6 +142,8 @@ services:
       AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-20000}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - creatorpulse-video-media:/workspace/video-media
     depends_on:
       mongodb:
         condition: service_healthy
@@ -111,6 +157,7 @@ services:
 
   mongodb:
     image: mongo:8.0
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     environment:
       MONGO_INITDB_DATABASE: creatorpulse
     ports:
@@ -122,8 +169,11 @@ services:
     healthcheck:
       test:
         [
-          "CMD-SHELL",
-          "mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' | grep 1",
+          "CMD",
+          "mongosh",
+          "--quiet",
+          "--eval",
+          "try { quit(rs.status().myState === 1 ? 0 : 1); } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongodb:27017'}]}); quit(1); }",
         ]
       interval: 10s
       timeout: 5s
@@ -144,5 +194,6 @@ services:
       retries: 10
 
 volumes:
+  creatorpulse-video-media:
   creatorpulse-mongodb-data:
   creatorpulse-redis-data:

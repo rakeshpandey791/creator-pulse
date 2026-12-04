@@ -63,3 +63,24 @@ flowchart TD
 - `AI-02`: Gemini structured output, quota and latency test.
 - `LANG-02`: seven-language naturalness and mixed-language detection evaluation.
 - `CR-02`: credit atomicity under retries and duplicate requests.
+
+## 5. Evidence-backed creation pilot
+
+```mermaid
+flowchart LR
+  A[RAG-01 Source coverage] --> B[RAG-02 Bounded retrieval]
+  A2[RAG-01 Creator baseline] --> E[RAG-05 Compare with real creators]
+  B --> C[RAG-03 Script grounding]
+  C --> D[RAG-04 Source review in editor]
+  D --> E[RAG-05 Compare with real creators]
+  E -->|Go| F[RAG-06 Sourced Explore angles]
+  E -->|Go| G[RAG-07 Reviewed regional examples]
+```
+
+The critical path is source feasibility → retrieval → claim checking → creator review → measured benefit. Confirm usable RS-03/RS-04, DISC-01, AI-04/AI-05, FE-09 and QA-04 baselines where listed on the tasks. The existing Local Pulse and source-ingestion paths do not establish live topic coverage. External dependencies are permitted source access, recruited creators and native-language reviewers. Source availability and claim validation are the high-risk proofs of concept. Review the source drawer and claim states before UI acceptance. RAG-04 may begin against contract fixtures while RAG-03 is in development. A no-go records the reason and holds expansion.
+
+## 6. Instagram Reels publishing Phase 1
+
+`IGP-01` feasibility → `IGP-02` connection → `IGP-03` video handoff → `IGP-04` durable publishing → `IGP-05` creator flow → `IGP-06` QA and Meta review package → `IGP-07` staged release.
+
+External dependencies are an approved team-managed professional test account, Meta app configuration, an externally reachable staging HTTPS endpoint, and Meta review and verification for external accounts. Existing video release gates apply to rollout. [Phase 1 specification](../engineering/INSTAGRAM_REELS_PHASE1.md).

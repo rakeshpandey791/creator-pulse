@@ -1,0 +1,15 @@
+{
+  "license": "noncommercial_test",
+  "providerFreeLimit": 10000,
+  "providerRemaining": 8422,
+  "applicationCap": 10000,
+  "applicationReserved": 1971,
+  "applicationRemaining": 8029,
+  "reservationsPreserved": true,
+  "newProviderGenerations": 0,
+  "automatedTestsPassed": 321,
+  "optInTestsSkipped": 2,
+  "webTypecheck": "passed",
+  "webProductionBuild": "passed",
+  "apiReloaded": true
+}

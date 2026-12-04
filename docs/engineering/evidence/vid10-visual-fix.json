@@ -1,0 +1,49 @@
+{
+  "testedAt": "2026-11-15T09:05:50.311Z",
+  "source": "User-provided video; private manifest/recording kept only in ignored artifacts",
+  "audioPacketsUnchanged": true,
+  "outputBytes": 3071898,
+  "sha256": "1b26b43b5b3e53eeb7037403123c52176497d0e7b10ef66f4b505c9ba5a863b9",
+  "wallSeconds": 10.974262917,
+  "info": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 720,
+        "height": 1280,
+        "r_frame_rate": "30/1"
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "r_frame_rate": "0/0"
+      }
+    ],
+    "format": {
+      "duration": "30.733333"
+    }
+  },
+  "scenes": [
+    {
+      "template": "opening",
+      "labelCount": 0
+    },
+    {
+      "template": "comparison",
+      "labelCount": 2
+    },
+    {
+      "template": "opening",
+      "labelCount": 0
+    }
+  ],
+  "sourceRecordingUnchanged": true,
+  "originalExportUnchanged": true,
+  "audioPacketsVerified": 481,
+  "decodedFramesInspected": 6,
+  "regressionTestsPassed": 293,
+  "optInTestsSkipped": 2
+}

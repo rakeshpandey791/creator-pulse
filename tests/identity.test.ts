@@ -62,6 +62,12 @@ describe("identity lifecycle", () => {
     await expect(identity.refresh(first.refreshToken)).rejects.toThrow(
       "Invalid refresh token",
     );
+    await expect(identity.authenticate(first.accessToken)).rejects.toThrow(
+      "Invalid access token",
+    );
+    expect((await identity.authenticate(rotated.accessToken)).id).toBe(
+      first.user.id,
+    );
   });
 
   it("allows only one concurrent refresh rotation", async () => {

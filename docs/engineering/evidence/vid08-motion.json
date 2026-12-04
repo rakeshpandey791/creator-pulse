@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-11-15T07:02:57.827Z",
+  "status": "review_required",
+  "durationSeconds": 30,
+  "width": 720,
+  "height": 1280,
+  "fps": 30,
+  "frameCount": 900,
+  "bytes": 1503610,
+  "sha256": "9c0c3f351718b7921b1d4da1dfbeaf659714bb34bf0c064125212d0d807df256",
+  "wallSeconds": 31.874358583,
+  "audio": "silent design specimen; no synthesized or creator narration",
+  "pipeline": "Existing SvgFfmpegVideoRenderer preview/text plus isolated review-only SVG motion composition and FFmpeg encode",
+  "limitations": [
+    "Hand-authored storyboard and fixture timings; not VID-09 semantic planning",
+    "Not a production template upgrade or actual speech sync test",
+    "No browser, provider calls or customer data"
+  ],
+  "scenes": [
+    {
+      "title": "फोन दूर रखें",
+      "text": "पढ़ाई से पहले फोन को थोड़ा दूर रख दें।"
+    },
+    {
+      "title": "एक काम लिखें",
+      "text": "आज का एक छोटा काम कॉपी में लिख लें।"
+    },
+    {
+      "title": "अपना क्रम बनाएँ",
+      "text": "पहले तैयारी, फिर एक काम, फिर छोटा ब्रेक।"
+    }
+  ]
+}

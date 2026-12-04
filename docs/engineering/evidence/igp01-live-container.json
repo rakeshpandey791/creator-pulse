@@ -1,0 +1,18 @@
+{
+  "provider": "unified",
+  "version": "v27.0",
+  "approvedAccount": "creatorpulse_official",
+  "fixtureSha256": "6d859a14bd5653b74657d86cf61dab2288e8b1897aae0e2dfb44a91387e27793",
+  "bytes": 4965716,
+  "status": "FINISHED",
+  "containerResponseMs": 1808,
+  "processingMs": 61876,
+  "metaMediaRequests": 1,
+  "publicHttps": true,
+  "exactDownload": true,
+  "byteRange": true,
+  "libraryPrivate": true,
+  "expiredLinkStatus": 404,
+  "published": false,
+  "credentialsIncluded": false
+}

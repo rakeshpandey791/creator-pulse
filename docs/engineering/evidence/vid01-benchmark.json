@@ -1,0 +1,110 @@
+{
+  "experiment": "VID-01 local capability only",
+  "recordedAt": "2026-11-13T19:22:59.705Z",
+  "hardware": {
+    "platform": "darwin",
+    "architecture": "arm64",
+    "cpu": "Apple M1",
+    "logicalCpus": 8,
+    "memoryBytes": 17179869184
+  },
+  "limitations": [
+    "Not a Remotion or browser benchmark",
+    "Upstream whisper.cpp samples/jfk.wav repeated/truncated for an English technical reference, not regional-language accuracy or production asset clearance",
+    "Hindi captions test glyph layout only, not alignment with English speech",
+    "MPEG-4 Part 2/AAC capability output; H.264 production export requires a separately validated encoder build",
+    "Single run per duration, one process at a time, four threads; not a throughput guarantee"
+  ],
+  "tools": {
+    "ffmpeg": "ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers\nbuilt with Apple clang version 15.0.0 (clang-1500.3.9.4)\nconfiguration: --disable-everything --disable-autodetect --disable-gpl --disable-nonfree --enable-ffmpeg --enable-ffprobe --enable-zlib --enable-protocol=file --enable-demuxer='image2,concat,wav,aiff,mov' --enable-muxer='mp4,wav,image2' --enable-decoder='png,pcm_s16le,pcm_s16be,h264,mpeg4,aac' --enable-encoder='png,mpeg4,aac,pcm_s16le' --enable-filter='scale,format,fps,zoompan,fade,aresample,apad,atrim,anull,null,trim,concat'\nlibavutil      60.  8.100 / 60.  8.100\nlibavcodec     62. 11.100 / 62. 11.100\nlibavformat    62.  3.100 / 62.  3.100\nlibavdevice    62.  1.100 / 62.  1.100\nlibavfilter    11.  4.100 / 11.  4.100\nlibswscale      9.  1.100 /  9.  1.100\nlibswresample   6.  1.100 /  6.  1.100\n\nExiting with exit code 0\n",
+    "ffmpegLicense": "ffmpeg is free software; you can redistribute it and/or\nmodify it under the terms of the GNU Lesser General Public\nLicense as published by the Free Software Foundation; either\nversion 2.1 of the License, or (at your option) any later version.\n\nffmpeg is distributed in the hope that it will be useful,\nbut WITHOUT ANY WARRANTY; without even the implied warranty of\nMERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU\nLesser General Public License for more details.\n\nYou should have received a copy of the GNU Lesser General Public\nLicense along with ffmpeg; if not, write to the Free Software\nFoundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA\n",
+    "whisper": "\nusage: .ci-artifacts/vid01/whisper-build/bin/whisper-cli [options] file0 file1 ...\nsupported audio formats: flac, mp3, ogg, wav\n\noptions:\n  -h,        --help                 [default] show this help message and exit",
+    "modelBytes": 77691713,
+    "sharp": {
+      "aom": "3.15.1",
+      "archive": "3.8.9",
+      "cairo": "1.18.6",
+      "cgif": "0.5.4",
+      "exif": "0.6.26",
+      "expat": "2.8.5",
+      "ffi": "3.8.0",
+      "fontconfig": "2.18.3",
+      "freetype": "2.14.3",
+      "fribidi": "1.0.17",
+      "glib": "2.90.0",
+      "harfbuzz": "14.5.0",
+      "heif": "1.23.5",
+      "highway": "1.4.0",
+      "imagequant": "2.4.1",
+      "lcms": "2.19.1",
+      "mozjpeg": "0826579",
+      "pango": "1.58.2",
+      "pixman": "0.46.4",
+      "png": "1.6.58",
+      "proxy-libintl": "0.5",
+      "rsvg": "2.63.2",
+      "tiff": "4.7.2",
+      "uhdr": "2.0.2",
+      "vips": "8.18.7",
+      "webp": "1.6.0",
+      "xml2": "2.15.4",
+      "zlib-ng": "2.3.3",
+      "sharp": "0.35.5"
+    },
+    "font": "Noto Sans Devanagari, SIL OFL 1.1; license retained alongside font"
+  },
+  "results": [
+    {
+      "seconds": 30,
+      "render": {
+        "wallSeconds": 1.551,
+        "userCpuSeconds": 3.28,
+        "systemCpuSeconds": 0.14,
+        "peakRssBytes": 58556416
+      },
+      "transcription": {
+        "wallSeconds": 0.955,
+        "userCpuSeconds": 2.65,
+        "systemCpuSeconds": 0.15,
+        "peakRssBytes": 293126144
+      },
+      "transcriptionRealtimeFactor": 0.032,
+      "captionSegments": 3,
+      "captionMaxEndSeconds": 31,
+      "captionTimingWithinAudio": false,
+      "videoBytes": 2378213,
+      "videoCodec": "mpeg4",
+      "audioCodec": "aac",
+      "width": 720,
+      "height": 1280,
+      "actualDuration": 30,
+      "file": ".ci-artifacts/vid01/video-30.mp4"
+    },
+    {
+      "seconds": 60,
+      "render": {
+        "wallSeconds": 2.534,
+        "userCpuSeconds": 6.13,
+        "systemCpuSeconds": 0.23,
+        "peakRssBytes": 56049664
+      },
+      "transcription": {
+        "wallSeconds": 1.632,
+        "userCpuSeconds": 4.92,
+        "systemCpuSeconds": 0.19,
+        "peakRssBytes": 321617920
+      },
+      "transcriptionRealtimeFactor": 0.027,
+      "captionSegments": 6,
+      "captionMaxEndSeconds": 60,
+      "captionTimingWithinAudio": true,
+      "videoBytes": 4756168,
+      "videoCodec": "mpeg4",
+      "audioCodec": "aac",
+      "width": 720,
+      "height": 1280,
+      "actualDuration": 60,
+      "file": ".ci-artifacts/vid01/video-60.mp4"
+    }
+  ]
+}

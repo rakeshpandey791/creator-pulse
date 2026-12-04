@@ -13,6 +13,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  video-durable:
+    name: Durable offline video lifecycle
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build offline worker
+        run: docker build --target worker -t creatorpulse-vid05-worker .
+      - name: Verify durable video jobs
+        run: npm run vid05:smoke
+      - name: Upload durable video evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vid05-results
+          path: .ci-artifacts/vid05
+          retention-days: 14
   quality:
     name: Quality and tests
     runs-on: ubuntu-latest

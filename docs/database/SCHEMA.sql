@@ -11,6 +11,59 @@
 const uuid = { bsonType: "string", pattern: "^[0-9a-fA-F-]{36}$" };
 const utcDate = { bsonType: "date" };
 const nullableDate = { bsonType: ["date", "null"] };
+// Generation uses stable slots derived from the operation ID and language codes.
+const generationAssetId = {
+  bsonType: "string",
+  pattern: "^[0-9a-fA-F-]{36}(:script|:cta|:hook:[0-9]+)?$"
+};
+const generationAssetLanguage = {
+  anyOf: [uuid, { enum: ["hi", "hinglish", "bho", "pa", "bgc", "te", "kn", "en"] }]
+};
+const pilotDraftGrounding = {
+  bsonType: "object",
+  required: ["coverage", "limitations", "sources", "scriptAssetId", "scriptSha256", "claims", "reviewNotes"],
+  properties: {
+    coverage: { enum: ["supported", "limited"] },
+    limitations: { bsonType: "array", maxItems: 7, items: { enum: [
+      "outside_pilot", "out_of_scope", "no_match", "stale", "conflicting", "broader_scope", "source_outage"
+    ] } },
+    sources: {
+      bsonType: "array", minItems: 1, maxItems: 3,
+      items: {
+        bsonType: "object",
+        required: ["id", "url", "title", "publisher", "summary", "publishedAt", "reviewedAt", "observedAt", "scope"],
+        properties: {
+          id: uuid, url: { bsonType: "string", pattern: "^https://" },
+          summary: { bsonType: "string", minLength: 1, maxLength: 600 },
+          scope: { bsonType: "object", required: ["kind"], properties: { kind: { enum: ["global"] } } }
+        }
+      }
+    },
+    scriptAssetId: generationAssetId,
+    scriptSha256: { bsonType: "string", pattern: "^[0-9a-f]{64}$" },
+    claims: {
+      bsonType: "array", minItems: 1, maxItems: 3,
+      items: {
+        bsonType: "object",
+        required: ["sourceId", "excerpt", "start", "end"],
+        properties: {
+          sourceId: uuid, excerpt: { bsonType: "string", minLength: 1, maxLength: 600 },
+          start: { bsonType: "int", minimum: 0 }, end: { bsonType: "int", minimum: 1 }
+        }
+      }
+    },
+    reviewNotes: {
+      bsonType: "array", maxItems: 6,
+      items: {
+        bsonType: "object", required: ["reason"],
+        properties: {
+          reason: { enum: ["unverified_claim", "unresolved_statement"] },
+          text: { bsonType: "string", minLength: 1, maxLength: 500 }
+        }
+      }
+    }
+  }
+};
 
 function createValidated(name, properties, required, indexes = []) {
   const options = {
@@ -109,7 +162,8 @@ createValidated("content_topics", {
   createdAt: utcDate, updatedAt: utcDate
 }, ["_id", "canonicalKey", "canonicalTitle", "languageIds", "nicheIds", "createdAt", "updatedAt"], [
   { keys: { canonicalKey: 1 }, options: { unique: true } },
-  { keys: { languageIds: 1, nicheIds: 1, updatedAt: -1 } }
+  { keys: { languageIds: 1, updatedAt: -1 } },
+  { keys: { nicheIds: 1, updatedAt: -1 } }
 ]);
 
 createValidated("source_documents", {
@@ -163,7 +217,7 @@ createValidated("research_ingestion_jobs", {
   _id: { bsonType: "string" }, status: { enum: ["succeeded", "partial"] },
   result: { bsonType: "object" }, createdAt: utcDate, updatedAt: utcDate
 }, ["_id", "status", "result", "createdAt", "updatedAt"], [
-  { keys: { _id: 1 }, options: { unique: true } },
+  // MongoDB already creates the unique _id index; redeclaring its options fails on MongoDB 8.
   { keys: { updatedAt: -1 } }
 ]);
 
@@ -217,8 +271,8 @@ createValidated("idea_recommendations", {
 ]);
 
 createValidated("idea_assets", {
-  _id: uuid, ideaId: uuid, creatorId: uuid, assetType: { enum: ["hook", "script", "cta"] },
-  languageId: uuid, platformId: uuid, content: { bsonType: "string" }, generationId: uuid,
+  _id: generationAssetId, ideaId: uuid, creatorId: uuid, assetType: { enum: ["hook", "script", "cta"] },
+  languageId: generationAssetLanguage, platformId: uuid, content: { bsonType: "string" }, generationId: uuid,
   durationSeconds: { bsonType: "int" }, tone: { bsonType: "string" }, safetyFlags: { bsonType: "array", items: { bsonType: "string" } },
   isCurrent: { bsonType: "bool" }, createdAt: utcDate, updatedAt: utcDate, deletedAt: nullableDate
 }, ["_id", "ideaId", "creatorId", "assetType", "languageId", "platformId", "content", "generationId", "createdAt", "updatedAt"], [
@@ -266,7 +320,8 @@ createValidated("ai_operations", {
   promptVersion: { bsonType: "string" }, attempts: { bsonType: "int", minimum: 0 },
   requestedAt: utcDate, startedAt: nullableDate, completedAt: nullableDate,
   failureCode: { bsonType: "string" }, failureMessage: { bsonType: "string" }, usage: { bsonType: "object" },
-  resultAssetIds: { bsonType: "array", items: uuid }, createdAt: utcDate, updatedAt: utcDate
+  resultAssetIds: { bsonType: "array", items: generationAssetId }, pilotGrounding: pilotDraftGrounding,
+  createdAt: utcDate, updatedAt: utcDate
 }, ["_id", "creatorId", "operationType", "status", "idempotencyKey", "requestedAt", "attempts", "createdAt", "updatedAt"], [
   { keys: { creatorId: 1, idempotencyKey: 1 }, options: { unique: true } },
   { keys: { creatorId: 1, createdAt: -1 } },
@@ -337,3 +392,34 @@ createValidated("audit_logs", {
   { keys: { targetType: 1, targetId: 1, occurredAt: -1 } },
   { keys: { eventType: 1, occurredAt: -1 } }
 ]);
+
+
+// VID-09 (2026-11-15): migration 004_video_storyboards.js adds optional bounded
+// storyboard-v2 metadata to video_projects and video_exports.manifest.project.
+// Includes grounded source spans, registry keys, provider/cache provenance and
+// provisional/phrase_aligned/custom timing. No existing document is rewritten.
+// Owner-scoped cache index: video_storyboard_owner_cache. Run 004 after 002/003.
+
+// VID-10: migration 005_video_motion.js allows saffron-v1 and saffron-v2 in
+// video_projects and immutable export manifest projects. Existing records/files
+// are preserved; only explicit project upgrades/new projects use the new style.
+
+// VID-10 defect correction: 006_video_subjects.js additively permits monkey
+// in project and immutable nested export storyboard asset enums. No record rewrite.
+
+// VID-11: 007_video_synthesis.js adds optional synthesis provenance to video_media,
+// nested export narration and job output. video_synthesis is a bounded CAS ledger
+// with one elevenlabs account document: version, total, owners, records.
+// Reservations persist across restarts and uncertain failures. Existing records are not rewritten.
+
+// VID-10 professional graphics: 008_video_editorial.js additively permits
+// saffron-v3 and inbox/food/transport/calendar/concept storyboard assets in
+// video_projects and nested video_exports manifests. Historical versions
+// remain valid; no existing export or media record is rewritten.
+
+// 009_video_search_diagrams.js additively allows the source-supported search
+// diagram asset in project storyboards and nested export snapshots. Old
+// styles/assets remain valid. No quota counter or historical media is rewritten.
+
+// 013_video_story_motion.js permits saffron-v4 in projects and nested
+// export snapshots. Specialized visuals are derived from approved text.

@@ -1,0 +1,17 @@
+# Script-credit balance synchronization repair
+
+Date: 2026-11-16. Status: implementation/developer verification complete; independent review pending.
+
+The reported script failure was a synchronization defect: credit_ledger summed to 60, while credit_balances held zero. The header had summed recent ledger activity, while generation atomically debited the materialized balance. MongoCommercialStore.insertCredit inserted subscription/payment grants into the ledger without updating an already-created spendable balance.
+
+The exact account's materialized balance was reconciled to its existing 60-credit ledger inside a transaction after confirming no generation was queued/running. The repair required the expected zero balance and 60-credit sum; any concurrent/different state would abort. It created no new grant, changed no historical ledger entries and started no generation. Existing drift in other accounts requires separately scoped, idle reconciliation rather than blindly resetting balances during requests.
+
+New Mongo grants write the spendable balance and immutable grant row in one transaction. Matching owner/reference replays return the existing grant; failed writes roll back. Header/usage reads now use the same materialized balance as generation (all-ledger aggregation only if it is absent), rather than summing a history page limited to 100 entries. A rejected script-start request now offers Try again even when no operation response reached the UI.
+
+Mongo transactions require a replica set or sharded deployment. Atlas is supported and was verified. Development Compose now starts Mongo with a single-node rs0 replica set, initializes it idempotently in its healthcheck and waits for a primary before starting dependent services. Internal connection strings specify rs0. External host tools should use mongodb://127.0.0.1:27017/creatorpulse?directConnection=true&replicaSet=rs0 with the configured port, because the advertised mongodb hostname is internal to Compose. Existing data volumes are retained; no running customer Mongo container was modified during testing. Standalone custom Mongo deployments must enable a replica set before using transactional grants.
+
+Validation: 323 non-browser tests passed, two opt-in skips; API typecheck, web production build, targeted lint and Compose configuration checks passed. A disposable Atlas fixture verified grant visibility to generation, debit, duplicate protection and rollback after an intentionally conflicting grant. Fixture ledger sum and spendable/header balance both ended at 69; only fixture records were deleted. A separate temporary Docker replica-set smoke test validates local transaction support without published ports or existing volumes. No live script/provider request or customer purchase was made.
+
+Sanitized evidence: [repair](evidence/credit-balance-repair.json), [Atlas transaction checks](evidence/credit-balance-verification.json), [Docker transaction checks](evidence/credit-balance-compose.json). Existing candidate-bound release evidence requires revalidation after source/Compose changes.
+
+Applied result: isolated Docker transaction committed with the expected 57-credit result after a 60-credit grant and 3-credit debit; the temporary container was removed. API was reloaded after MongoDB ping succeeded. Customer's repaired balance and immutable ledger remain consistent, with no new live script/provider action performed.

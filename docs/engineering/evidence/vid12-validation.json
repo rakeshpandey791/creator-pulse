@@ -1,0 +1,10 @@
+{
+  "candidateHash": "220c8137d44a99d030fdaef894afae0cb25636917f566295a7e5f17cda68e937",
+  "recordedAt": "2026-11-15T17:22:48.686Z",
+  "checksPassed": true,
+  "buildPassed": true,
+  "testsSha256": "9c3adc4392264e2acceb8ba38c6afde43e5f40c02bdbe29072118a7358e60e5e",
+  "passedTests": 315,
+  "failedTests": 0,
+  "skippedTests": 2
+}

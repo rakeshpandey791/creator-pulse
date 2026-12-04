@@ -6,7 +6,10 @@ dist/
 coverage/
 .next/
 .next-dev/
+.next-e2e/
 .ci-artifacts/
+**/.video-media/
+video-media/
 playwright-report/
 test-results/
 .git/

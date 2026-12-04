@@ -1,0 +1,47 @@
+{
+  "verifiedOn": "2026-12-03",
+  "fixtureSha256": "6d859a14bd5653b74657d86cf61dab2288e8b1897aae0e2dfb44a91387e27793",
+  "localHttps": {
+    "compiledController": true,
+    "trustedCertificate": true,
+    "head": 200,
+    "get": 200,
+    "exactSha256": true,
+    "repeatedRange": 206,
+    "library": 404,
+    "tampered": 404,
+    "expired": 404,
+    "revoked": 404,
+    "originalDownloadVerified": true
+  },
+  "disposableMongo": {
+    "migrationRuns": 2,
+    "ttlPurgedGrant": true
+  },
+  "renderer": {
+    "sourceSeconds": [30, 60],
+    "containerSeconds": [30.064063, 60.064063],
+    "previewFrameComparisonPassed": true,
+    "compatibilityPassed": true
+  },
+  "regressionTestsPassed": 53,
+  "publicHttps": {
+    "compiledController": true,
+    "trustedCertificate": true,
+    "head": 200,
+    "get": 200,
+    "exactSha256": true,
+    "repeatedRange": 206,
+    "library": 404,
+    "tampered": 404,
+    "expired": 404,
+    "revoked": 404,
+    "originalDownloadVerified": true,
+    "verified": true,
+    "transport": "QUIC",
+    "explicitCloudflareEdgeResolution": true,
+    "normalDnsVerified": false,
+    "initialTransportGatewayStatus": 530,
+    "fixtureContainerProof": "IGP-01 separate spike endpoint"
+  }
+}

@@ -51,4 +51,6 @@ A task is Done only when:
 
 ## 4. Release evidence
 
+For the [P1 evidence-backed creation pilot](../product/PRD.md#20-evidence-backed-creation-pilot-p1), attach task-level automated evidence, independent review, manual phone/desktop QA, an audited claim-to-source sample, and the paired creator outcome report with latency and cost. Record the gate outcome per use case. A technical test pass is only one input to that outcome.
+
 The release candidate must include test reports, migration/index report, backup/restore evidence, AI evaluation summary, multilingual review summary, security scan output, performance baseline, runbook links and a list of known limitations.

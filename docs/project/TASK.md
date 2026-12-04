@@ -4,7 +4,91 @@
 **Status:** Ready for implementation approval  
 **Task catalog:** [`ENGINEERING_TASKS.md`](./ENGINEERING_TASKS.md)  
 **Roadmap:** [`IMPLEMENTATION_ROADMAP.md`](./IMPLEMENTATION_ROADMAP.md)  
-**Last updated:** 2026-11-13
+**Last updated:** 2026-12-04
+
+## Instagram Reels publishing Phase 1
+
+P1 additive workstream. The owner authorized implementation of IGP-01 and IGP-02 together on 2026-12-01. Live rollout still requires the Meta container and account checks. See [technical plan](../engineering/INSTAGRAM_REELS_PHASE1.md) and [task acceptance criteria](ENGINEERING_TASKS.md#e18--instagram-reels-publishing-phase-1).
+
+| Task ID | Scope                                    | Size | Start dependency                            | Status                  |
+| ------- | ---------------------------------------- | ---- | ------------------------------------------- | ----------------------- |
+| IGP-01  | Meta access and export delivery spike    | M    | VID-05, VID-06 export baseline, test inputs | IMPLEMENTATION_COMPLETE |
+| IGP-02  | Instagram connection and token lifecycle | L    | Owner authorized implementation, ID-01      | IMPLEMENTATION_COMPLETE |
+| IGP-03  | Temporary MP4 handoff to Meta            | M    | IGP-02, VID-05                              | IMPLEMENTATION_COMPLETE |
+| IGP-04  | Publish job, reconciliation, receipt     | L    | IGP-03, VID-05                              | IMPLEMENTATION_COMPLETE |
+| IGP-05  | Confirmation, status and fallback UI     | M    | IGP-04, VID-06                              | IMPLEMENTATION_COMPLETE |
+| IGP-06  | Live test and Meta review package        | M    | IGP-05, approved test post                  | BLOCKED                 |
+| IGP-07  | Staged creator release                   | M    | IGP-06, Meta approval, video readiness      | BLOCKED                 |
+
+IGP-01 verified MP4 packaging and temporary public HTTPS delivery. The owner approved the synthetic fixture and container processing. CreatorPulse has an unpublished Meta app and a Business Portfolio. Meta lists the accepted Instagram Tester. With the owner’s approval, Instagram professional setup completed without public contact information. The Unified Login token identified the approved account and assigned business. Meta fetched the approved synthetic MP4 and reached FINISHED in 61.876 seconds. The temporary URL expired and no Reel was published. The product OAuth callback and saved connection have now also passed live verification. See the [feasibility decision](../engineering/INSTAGRAM_REELS_PHASE1.md#igp-01-feasibility-decision).
+
+IGP-02 implementation adds owner/session-bound single-use OAuth state, server-side Unified Login exchange and status checks, AES-256-GCM encrypted MongoDB persistence, reconnect and disconnect recovery, signed Meta deauthorization, and a Settings connection panel. Automated API, lifecycle, tooling and component checks pass. Migration 014 was verified in disposable MongoDB and applied to the approved Atlas database. Live OAuth now connects @creatorpulse_official and stores encrypted credentials. Live disconnect on 2026-12-03 cleared the saved connection and revoked the original token at Meta. Reconnect and Check connection passed for the same account. See the [connection implementation notes](../engineering/INSTAGRAM_REELS_PHASE1.md#igp-02-implementation-and-operations).
+
+IGP-02 local connection repair on 2026-12-02 replaces the expired tunnel with an approved, fixed HTTPS loopback callback and aligns authorization with Meta’s generated Unified Login URL, including account selection. A stable local authentication secret prevents reloads invalidating future sessions. Live browser OAuth, saved account display, and Meta status checking passed; see the [development connection repair](../engineering/INSTAGRAM_REELS_PHASE1.md#development-connection-repair-2026-12-02).
+
+IGP-03 implements temporary HTTPS delivery for one confirmed export, with byte ranges, expiry, job revocation and disconnect checks. Existing downloads retain their original bytes. Trusted local and public HTTPS staging passed with the synthetic fixture. Disposable MongoDB migration and TTL cleanup passed. See the [IGP-03 implementation](../engineering/INSTAGRAM_REELS_PHASE1.md#igp-03-temporary-mp4-delivery).
+
+IGP-04 implements the confirmed publish request, durable queue recovery, Meta container polling, and owner-scoped receipts. Uncertain submissions are checked against the same container without replaying publication. Live Meta quota lookup passed. Creator UI is IGP-05, and the approved live Reel is tracked in IGP-06. See the [IGP-04 implementation](../engineering/INSTAGRAM_REELS_PHASE1.md#igp-04-publishing-jobs-and-receipts).
+
+IGP-05 adds Instagram sharing to ready exports and Library, preserves the exact export through account connection, and reviews the destination, post caption and feed placement before confirmation. Saved status and receipts reopen from Library, including earlier exports. Creators can download the MP4 and copy the caption. See the [IGP-05 implementation](../engineering/INSTAGRAM_REELS_PHASE1.md#igp-05-creator-review-status-and-manual-sharing).
+
+IGP-06 now has a successful managed-account live test using direct MP4 byte upload. The approved 34-second Reel preserved its full video, audio, diagrams and captions, with one publish request and duplicate protection. The earlier truncated test remains online at the owner’s request. Meta review and release acceptance remain pending. The App Review draft includes the walkthrough, scope justifications, and privacy and deletion material. See the [IGP-06 review packet](../engineering/IGP-06_META_APP_REVIEW.md).
+
+IGP-07 operational preparation adds the staged rollout and rollback runbook and a read-only publishing report. External activation remains blocked by pending Meta access, video release reviews and an approved cohort roster. Managed-account playback has now passed through direct byte upload. See the [cohort rollout runbook](../engineering/IGP-07_CREATOR_ROLLOUT.md).
+
+Chrome flow QA on 2026-12-04 verified the connected account and saved export playback and added full public MP4 verification before Meta container creation. Desktop and mobile Chrome passed the fixture posting journey. See the [verification record](../engineering/INSTAGRAM_CHROME_QA.md).
+
+## Evidence-backed creation pilot
+
+P1 workstream tracked separately from MVP and video totals. See [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1) and [E17 task details](ENGINEERING_TASKS.md#e17--evidence-backed-creation-pilot). The [RAG-01 audit](../research/RAG-01_SOURCE_AUDIT.md) selects Hindi water-cycle explainers with a USGS fact register. The source recheck and synthetic script-workflow rehearsal passed. The owner authorized technical implementation after the source audit and waived Product, Engineering and QA sign-offs as start gates. The consented creator baseline remains open for RAG-05. See [RAG-02 retrieval](../research/RAG-02_EVIDENCE_RETRIEVAL.md).
+
+| Task ID | Scope                                            | Priority | Size | Dependencies                                          | Status                  | Review                     | QA                         |
+| ------- | ------------------------------------------------ | -------- | ---- | ----------------------------------------------------- | ----------------------- | -------------------------- | -------------------------- |
+| RAG-01  | Audit sources and record creator baseline        | P1       | M    | —                                                     | BLOCKED                 | Pending                    | Pending                    |
+| RAG-02  | Retrieve and resolve relevant evidence           | P1       | L    | RAG-01 source audit, RS-03, RS-04, DISC-01            | IMPLEMENTATION_COMPLETE | Owner waived start gate    | Automated                  |
+| RAG-03  | Generate drafts with checked claim references    | P1       | L    | RAG-02, AI-04, AI-05, SAFE-01, CR-02                  | IMPLEMENTATION_COMPLETE | Owner waived start gate    | Automated                  |
+| RAG-04  | Show source and claim review in the editor       | P1       | M    | FE-09, RAG-02 contract, RAG-03 for integration        | IMPLEMENTATION_COMPLETE | Independent review pending | Chrome and component tests |
+| RAG-05  | Compare sourced scripts with current flow        | P1       | M    | RAG-01, RAG-03, RAG-04, QA-04 baseline                | BLOCKED                 | Recruitment pending        | Technical verification     |
+| RAG-06  | Ground Explore angles in dated sources           | P1       | L    | RAG-02, RAG-05 go, DISC-01                            | BLOCKED                 | RAG-05 study hold          | Handoff fixture rehearsal  |
+| RAG-07  | Pilot reviewed phrasing for one regional variety | P1       | M    | RAG-03, RAG-05 go, LANG-02, native reviewers/examples | BLOCKED                 | Study hold and review      | Bhojpuri fallback fixture  |
+
+RAG-04 follow-up on 2026-12-01. Isolated Playwright's Next.js output to prevent browser tests from invalidating routes on the running developer server. See [QA-02](../engineering/QA-02.md).
+
+RAG-05 study materials and evaluation are ready for recruitment. The paired comparison and independent citation audit await consented sessions. Expansion is on hold. See the [study protocol and recruitment leads](../research/RAG-05_STUDY.md).
+
+RAG-06 preparation verified the existing handoff with Hindi and English search fixtures. The [technical findings and build sequence](ENGINEERING_TASKS.md#rag-06--ground-explore-angles-in-relevant-dated-sources) are ready for the expansion decision.
+
+RAG-07 preparation selected Bhojpuri as a candidate for review and drafted a [review packet](../research/RAG-07_REGIONAL_PHRASING.md). The current generation path keeps Bhojpuri out of the Hindi checked-source flow. Native-speaker review and the RAG-05 decision are pending.
+
+## Cloudflare R2 Standard storage — planned 2026-11-26
+
+Parent **STOR-01** is P1 video MVP infrastructure; STOR-01.1–01.5 are implemented in source and live verification remains planned. See [implementation plan](../engineering/CLOUDFLARE_R2_PLAN.md). Cloud storage remains inactive and local media keep seven-day retention.
+
+| Task ID   | Scope                                                             | Priority | Status                                  | Dependencies                                |
+| --------- | ----------------------------------------------------------------- | -------- | --------------------------------------- | ------------------------------------------- |
+| STOR-01   | Private R2 Standard storage for generated media                   | P1       | IN PROGRESS                             | Existing video storage/jobs; subtasks below |
+| STOR-01.1 | Contracts, storage locations, configuration and compatible schema | P1       | IMPLEMENTED                             | VID-02, VID-05                              |
+| STOR-01.2 | R2 adapter, durable worker I/O and byte reservations              | P1       | IMPLEMENTED IN SOURCE                   | STOR-01.1                                   |
+| STOR-01.3 | Authorized playback/download and signed-link recovery             | P1       | IMPLEMENTED IN SOURCE                   | STOR-01.2                                   |
+| STOR-01.4 | Retention, cleanup, usage accounting and expiration UX            | P1       | IMPLEMENTED IN SOURCE                   | STOR-01.2–01.3                              |
+| STOR-01.5 | Resumable migration, rollback and runbook                         | P1       | IMPLEMENTED IN SOURCE                   | STOR-01.1–01.4                              |
+| STOR-01.6 | Regression, isolated live smoke and rollout evidence              | P1       | TEST BUCKET VERIFIED; DEVICE QA PENDING | STOR-01.1–01.5                              |
+
+New cloud retention is implemented as 30-day final exports and seven-day narration, with clear re-render limitations after source expiry. Existing local media keep their existing retention. Keep current application capacity limits initially, account-wide free-tier monitoring and production pilot limits. Credentials/test-bucket setup are needed for live validation. Independent review and manual/device QA remain required.
+
+## Proposed video upgrades — awaiting product approval
+
+2026-11-15: requested relevant professional motion graphics and a creator/generated voice choice. The [video upgrade plan](../product/VIDEO_UPGRADE_PLAN.md) records findings, proposed UX, technology, limits and acceptance criteria. VID-08 design/specimen work was authorized on 2026-11-15; production implementation awaits review of its deliverables. ElevenLabs free-tier commercial restrictions must be resolved before commercial rollout.
+
+| Task ID | Proposed scope                                                      | Status                  | Approval/dependencies                                |
+| ------- | ------------------------------------------------------------------- | ----------------------- | ---------------------------------------------------- |
+| VID-08  | Storyboard/motion specification, Stitch revisions and motion sample | IMPLEMENTATION_COMPLETE | Motion sample approved; screen review pending        |
+| VID-09  | Semantic storyboards and phrase alignment                           | IMPLEMENTATION_COMPLETE | VID-08 sample approved; review/QA pending            |
+| VID-10  | Professional motion templates and native-script composition         | IMPLEMENTATION_COMPLETE | VID-08 motion approved; review/QA pending            |
+| VID-11  | Creator/AI voice choice, ElevenLabs narration and bounded usage     | IMPLEMENTATION_COMPLETE | Non-commercial local test enabled; review/QA pending |
+| VID-12  | Integrated video quality and regression evidence                    | IMPLEMENTATION_COMPLETE | VID-09–VID-11; independent QA/release gates pending  |
+| VID-13  | Audience-focused script writing and narration-linked graphics       | IMPLEMENTATION_COMPLETE | Developer verification; creator review pending       |
+| VID-14  | Numbered binary-search animation with narration-timed pointers      | IMPLEMENTATION_COMPLETE | Attached export reproduced; creator review pending   |
 
 ## How to use this tracker
 
@@ -13,6 +97,8 @@ This file is the execution tracker. `ENGINEERING_TASKS.md` remains the detailed 
 Use one task ID consistently in the branch, commits, review, QA report and defect reports. Do not start a task until its dependencies are complete.
 
 ### Status values
+
+- `DEFERRED` — the owner postponed the task; resume only when requested.
 
 - `NOT_STARTED` — dependencies or assignment are not complete.
 - `READY` — dependencies are complete and the task can be assigned.
@@ -55,7 +141,19 @@ Implementation evidence (2026-11-14): `npm run check` passed, 40 files / 203 tes
 
 Before feature development, complete `SETUP-01`. Then complete `CP-01` to resolve scope and design-coverage decisions. `INF-01` and `INF-02` follow before feature work.
 
+AI-05 runtime handoff: rebuilt API restarted; health returned 200. Atlas read-only connectivity verification failed with a TLS/server-selection error, and the existing development fallback selected in-memory stores. Persisted-user end-to-end validation remains outstanding until database connectivity is restored. No database data or TLS settings were changed. Keep review/QA pending and do not proceed to other planned work as if full runtime readiness were established.
+
+AI-05.6 search regression (2026-11-14): IMPLEMENTATION_COMPLETE; Review Pending; QA Pending. Removed the early empty-store return that skipped Groq/Gemini before generation. Browse/search now use saved creator preferences without seed ideas, persist dedicated generated topics with their actual stored IDs, and report an unavailable service rather than a misleading empty success when both AI and database fallback have no results. Context-specific generated identities avoid cross-language/platform collisions. Five new regressions cover empty browse/search, missing preferences, provider failure and Mongo topic identity. Full check: 40 files / 208 tests; API build passed. Isolated live HTTP browse and `fitness` search each returned 200 with five ideas. A subsequent live script attempt hit provider quota exhaustion; persisted Atlas validation remains blocked. User explicitly authorized API restart and clearing temporary in-memory state; Atlas data was untouched.
+
 ## Progress summary
+
+AI-05.8 validation: `npm run check` and full `npm run build` passed (41 test files / 211 tests). Updated API restarted under explicit user approval; temporary in-memory accounts/sessions/scripts cleared and cannot be recovered from the restarted process. Atlas data was not modified. The fix applies to newly generated Library scripts; no claim that already-cleared in-memory scripts were recovered. Browser QA remains deferred and review/QA pending.
+
+AI-05.8 / FE-04 regression (2026-11-14): Library script reopening. Added creator-scoped latest-successful-generation lookup for Mongo/in-memory stores, shared generated assets with the fallback Library catalogue, restored completed scripts without session storage, and routed scripted Library entries to the existing script workspace. Preserved locally edited draft content on restore/save; later failed attempts do not hide earlier completed scripts. Review/QA pending. User explicitly approved restart and clearing temporary data; Atlas persistence remains unresolved.
+
+AI-05.7 validation (2026-11-14): full `npm run check` passed (41 files / 210 tests), API build passed. Isolated actual HTTP/authentication/profile/search/generation with production DI factories and deterministic AI returned 201/200/200/201 and a succeeded operation with five assets, without copying idea maps. Restart applies the fix under the user's prior approval to clear temporary state. Existing temporary idea links/sessions do not survive; Atlas persistence remains unavailable. No browser tests or live-provider availability claims were added.
+
+AI-05.7 (P0 regression): search-to-generation storage handoff. IMPLEMENTATION_COMPLETE; review/QA pending. The development fallback had independent discovery/generation idea maps, causing generation to return 404 for search results. Generation now reads the injected discovery catalogue for ideas and evidence, preserving owner checks and isolated test fixtures. One shared Mongo connection decision prevents per-module Mongo/memory splits. Integration tests use real AppModule factories and do not copy ideas manually between stores. Unknown ideas still reject before reservation. Runtime data remains temporary while Atlas is unavailable.
 
 | Area                               |  Total | Complete | In progress | Blocked |
 | ---------------------------------- | -----: | -------: | ----------: | ------: |
@@ -133,21 +231,37 @@ Update the `Status`, `Owner`, `Branch/PR`, `Review`, `QA` and `Notes` columns as
 
 ## Additive release — free-first video pilot
 
-Approved planning scope: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). These seven P1 tasks are tracked separately and excluded from the 50-task MVP total above. Implementation has not started; review and QA remain unset. VID-01 can begin planning, but frontend implementation requires review of its concrete Stitch screens. Existing task approvals and unresolved script quota/reliability findings are not superseded.
+Approved scope: [`VIDEO_PILOT.md`](../product/VIDEO_PILOT.md). These seven P1 tasks are tracked separately and excluded from the 50-task MVP total above. The user explicitly requested VID-01 through VID-06 after the AI-05 fixes; work proceeded under that steering without waiving AI-05 review/QA or unresolved persistence/provider findings. Video contracts/storage, rendering, narration-processing ports, durable orchestration and creator UI are implemented. Regional caption quality and browser/device QA remain unapproved. The six video-flow Stitch drafts are product-approved on 2026-11-14.
 
-| Task ID | Task                                                     | Priority | Complexity | Dependencies                                        | Status      | Owner | Review | QA  |
-| ------- | -------------------------------------------------------- | -------- | ---------- | --------------------------------------------------- | ----------- | ----- | ------ | --- |
-| VID-01  | Free toolchain eligibility, benchmark and Stitch journey | P1       | M          | FE-09, FE-04                                        | NOT_STARTED | —     | —      | —   |
-| VID-02  | Project/media contracts and ownership persistence        | P1       | L          | VID-01, DB-02, ID-01                                | NOT_STARTED | —     | —      | —   |
-| VID-03  | Deterministic diagrams and MP4 renderer                  | P1       | L          | VID-02                                              | NOT_STARTED | —     | —      | —   |
-| VID-04  | Creator narration and synchronized captions              | P1       | L          | VID-02                                              | NOT_STARTED | —     | —      | —   |
-| VID-05  | Durable export jobs, limits and retention                | P1       | L          | VID-03, VID-04, CR-02, OBS-01                       | NOT_STARTED | —     | —      | —   |
-| VID-06  | Record, preview/edit, export and Library UI              | P1       | L          | VID-01 design approval, VID-05, FE-03, FE-04, FE-06 | NOT_STARTED | —     | —      | —   |
-| VID-07  | Video quality, free operation and pilot release          | P1       | M          | VID-05, VID-06, existing security/release gates     | NOT_STARTED | —     | —      | —   |
+| Task ID | Task                                                     | Priority | Complexity | Dependencies                                        | Status                  | Owner | Review  | QA      |
+| ------- | -------------------------------------------------------- | -------- | ---------- | --------------------------------------------------- | ----------------------- | ----- | ------- | ------- |
+| VID-01  | Free toolchain eligibility, benchmark and Stitch journey | P1       | M          | FE-09, FE-04                                        | IMPLEMENTATION_COMPLETE | Codex | Pending | Pending |
+| VID-02  | Project/media contracts and ownership persistence        | P1       | L          | VID-01, DB-02, ID-01                                | IMPLEMENTATION_COMPLETE | Codex | Pending | Pending |
+| VID-03  | Deterministic diagrams and MP4 renderer                  | P1       | L          | VID-02                                              | IMPLEMENTATION_COMPLETE | Codex | Pending | Pending |
+| VID-04  | Creator narration and synchronized captions              | P1       | L          | VID-02                                              | IMPLEMENTATION_COMPLETE | Codex | Pending | Pending |
+| VID-05  | Durable export jobs, limits and retention                | P1       | L          | VID-03, VID-04, CR-02, OBS-01                       | IMPLEMENTATION_COMPLETE | Codex | Pending | Pending |
+| VID-06  | Record, preview/edit, export and Library UI              | P1       | L          | VID-01 design approval, VID-05, FE-03, FE-04, FE-06 | IMPLEMENTATION_COMPLETE | Codex | Pending | Pending |
+| VID-07  | Video quality, free operation and pilot release          | P1       | M          | VID-05, VID-06, existing security/release gates     | IMPLEMENTATION_COMPLETE | Codex | Pending | Pending |
 
 Detailed acceptance criteria and Definition of Done are in E15 of `ENGINEERING_TASKS.md`. No browser testing is authorized in this chat; required browser evidence must be obtained separately before release.
 
-VID-01 partial planning evidence (2026-11-13): six video-flow desktop/mobile drafts generated in Google Stitch; see `../design/SCREEN_INVENTORY.md`. Product review, tool/license eligibility and local media benchmarks remain outstanding. Task status and review/QA are not marked complete by design generation.
+VID-07 evidence (2026-11-14): actual 30/45/60-second offline MP4 matrix, resource measurements, five-template preview comparisons, complete decoded audio, restored-file checksum checks and a real English local Whisper-to-MP4 run retained. Default label/caption overflow found by the speech check was corrected with conservative scene chunks/native Whisper phrase lengths and a versioned cache. Production invite admission is limited to ten explicit creator IDs, with existing successful-export bounds. Candidate-bound validation/build passed (274 tests, zero failed); readiness returns **NO-GO**, with approvals/browser/device/native-speaker sync and coordinated Mongo/Redis/media restore still outstanding. See [`VID-07.md`](../engineering/VID-07.md), retained JSON evidence and the pending approval template. IMPLEMENTATION_COMPLETE refers to developer implementation/evidence only; the release Definition of Done is not approved or passed. No paid adapter, billing, browser testing or runtime pilot enablement was performed.
+
+VID-06 evidence (2026-11-14): reviewed the approved Stitch references before implementing Create video, local record/upload confirmation, private renderer preview with narration playback, editable captions/timings/scene labels, optimistic autosave/local recovery, durable phase/progress resume, quota/expiry-aware download and owner-scoped Library controls. Full non-browser check passed (259 tests; two opt-in skips), production build passed, and the separate isolated Mongo persistence/index/pagination/retry test passed. Rendered component tests include Axe semantic checks; browser responsive/visual/E2E tests are authored but **not executed** under the owner's instruction. No browser/device/pixel or native-speaker approval is implied. See [`VID-06.md`](../engineering/VID-06.md). Processing remains opt-in; no application API restart or user-data reset was performed. Review and QA remain pending.
+
+VID-05 evidence (2026-11-14): durable Mongo/BullMQ export/narration jobs, owner-scoped APIs, phase/frame progress, atomic quota reservations/settlement, lease fencing, bounded retries/cancellation, input caching, global/disk capacity controls and seven-day media/account cleanup implemented. Full project check passed (250 tests; two opt-in tests skipped), production build passed, and the separate real Mongo/Redis test passed on host and Linux: eight concurrent replays, killed worker recovery, one real 30-second MP4 and exactly one allowance charge without paid providers. CI repeats the isolated Linux test. See [`VID-05.md`](../engineering/VID-05.md) and retained JSON evidence. Review/QA remain pending; VID-06 UI and Hindi/Hinglish caption quality are not approved by these backend checks. No browser tests or application API restart.
+
+VID-01 evidence (2026-11-14): owner confirmed individual Remotion eligibility and approved all six video-flow Stitch drafts. Reproducible offline FFmpeg/SVG 30/60-second exports and local Whisper benchmark recorded in [`VID-01.md`](../engineering/VID-01.md), with build provenance, licenses, hardware and CPU/memory measurements. Render wall times: 1.551/2.534 seconds. Regional speech quality, H.264/Remotion rendering and the observed 31-second caption endpoint on 30-second audio remain later-task gates. Full non-browser checks are required; independent review/QA remain pending.
+
+VID-02 evidence (2026-11-14): versioned video contracts, explicit saved-script approval revisions, owner-scoped project/media/export routes, atomic project revisions, immutable deduplicated export manifests, strict rerunnable Mongo migration and private portable local media storage implemented. Actual HTTP and isolated Mongo integration tests cover authorization, malformed/oversize WAV, orphan references, persistence and concurrent writes. Full `npm run check` with live Mongo enabled passed (44 files / 222 tests); full production build passed. See [`VID-02.md`](../engineering/VID-02.md). WAV-only intake is explicit; rendering/transcription, queue/allowance/cleanup and UI remain later tasks. Independent review/QA pending; no browser testing or running API restart.
+
+VID-03 evidence (2026-11-14): shared `@creator-pulse/video` SVG preview/export renderer, five `saffron-v1` templates, deterministic source-only scene planner, measured text layout with overflow rejection, bundled licensed Devanagari font, immutable narration verification, H.264/AAC export inspection and worker adapter implemented. The approved Stitch preview was retrieved and visually checked. Actual 30/60-second files, all five extracted template frames, preview/export image comparisons and full decoded audio evidence retained; see [`VID-03.md`](../engineering/VID-03.md). Linux worker uses pinned source-built FFmpeg/OpenH264, with no paid AI/browser dependency. Narration/transcription, queue/allowance/retention and UI remain VID-04–VID-06. Independent review and QA pending.
+
+VID-03 validation: full check passed (44 test files / 227 tests passed; one opt-in Mongo file/test skipped), full production build passed, `video-tools` and worker Docker images built, and the worker rendered a 30-second fixture as non-root with its actual Linux dependencies. No API restart or customer-data changes. Full evidence includes macOS 30/60-second H.264 exports; the source-built Linux codec profile is also exercised.
+
+VID-04 evidence (2026-11-14): offline narration normalization, local Whisper/base-model adapter, measured audio duration, editable phrase timing validation, silence/noise recovery, explicit manual fallback, script/language mismatch gating and source-built worker dependencies implemented. Full check passed (235 tests passed; one opt-in Mongo test skipped) and production build passed. See [`VID-04.md`](../engineering/VID-04.md) and retained narration evidence. **Regional automatic-caption quality gate NOT PASSED:** the public Hindi benchmark produced the wrong script and correctly falls back to manual correction; genuine Hinglish recordings and native-speaker sign-off remain pending. This is not completion/QA approval of automatic Hindi/Hinglish captions. No browser tests, customer-data resets or API restart. Raw compressed-upload orchestration and creator UI remain VID-05/VID-06.
+
+VID-04 Linux validation: source-built worker runs as UID 100; actual M4A conversion, invalid-audio/duration rejection, real local Whisper inference, Hindi script-quality fallback and temporary-job cleanup passed. Captured in `../engineering/evidence/vid04-narration.json`. Regional quality gates remain open.
 
 ## Agent handoff checklist
 
@@ -181,3 +295,100 @@ VID-01 partial planning evidence (2026-11-13): six video-flow desktop/mobile dra
 ## Defect loop
 
 Any review or QA defect returns the task to `IN_DEVELOPMENT`. The Software Engineer Agent fixes only the reported scope, then targeted tests, review and QA are repeated. A task is not complete because a workaround was manually verified; the underlying acceptance criterion must pass.
+
+VID-08 developer deliverables (2026-11-15): storyboard/motion and narration-decision specification, desktop/mobile Stitch voice-choice and storyboard-preview drafts, and a reproducible 30-second silent motion MP4. See [`VID-08.md`](../engineering/VID-08.md). New design/motion product approval, independent review and QA remain pending. No production planner, templates, narration provider or user data changed. VID-09–VID-12 remain unstarted pending the design review.
+
+VID-09 implementation (2026-11-15): the owner approved the VID-08 motion sample and requested VID-09. Groq-first/Gemini-fallback semantic source grouping, application-derived quoted labels, evidence-validated visual registry, owned caching, safe fallback, verified phrase-timing alignment and optional persisted storyboard metadata are implemented. See [`VID-09.md`](../engineering/VID-09.md) for validation and live quota limitations. Independent review/QA remain pending. Approval applies to the sample; approval of all four Stitch screens is not inferred. VID-10 animation templates and VID-11 narration remain separate tasks.
+
+VID-09 applied-runtime evidence: restarted API created an AI-mode storyboard and passed authenticated real-audio → captions → preview → MP4 → repeat download, with disposable-only cleanup. See `../engineering/evidence/vid09-http.json`. The earlier direct Hindi provider quota failure remains recorded separately; no browser/device or regional-language quality approval is implied.
+
+VID-10 implementation (2026-11-15): versioned source-grounded SVG motion, native-text foreground/animated browser preview, shared export composition, compatible v1/v2 persistence, explicit existing-storyboard visual upgrade and an export-readiness projection repair are implemented. Actual 30/45/60-second H.264/AAC outputs and preview/export comparisons passed; full non-browser suite passed 291 tests with two opt-in skips. See [`VID-10.md`](../engineering/VID-10.md) for runtime verification and remaining QA. No customer data reset, browser testing or ElevenLabs activation.
+
+VID-10 applied verification: authenticated live v2 audio → automatic captions → full/foreground preview → actual MP4 → immediate repeat download passed. A temporary Atlas/network outage was resolved after the owner restored the original connection; the API and full worker were restored. Existing saved data stayed intact. Export-ready reads and monotonic publication now prevent stale reconciliation snapshots from regressing downloadable output. Evidence: `../engineering/evidence/vid10-http.json` and `vid10-mongo.json`.
+
+VID-10 exported-video QA correction (2026-11-15): fixed missing subject graphics, animal-eating incorrectly selecting ingredient assets, and blank comparison cards. Added grounded monkey graphics and explicit **Refresh visuals** for existing storyboard projects, preserving audio/captions/timings and old downloads. Migration 006 extends project/export validators without rewriting user records. Re-rendered the exact reported MP4 with unchanged original AAC audio; evidence and limitations are in [`VID-10.md`](../engineering/VID-10.md). Independent QA remains pending.
+
+VID-11 implementation (2026-11-15): owner requested implementation and explicitly approved non-commercial ElevenLabs testing. Added My voice/AI voice choice, consent, sample/listen-before-use flow, server-only adapter, verified character-timed captions/manual fallback, measured 30–60-second AI duration acceptance, durable atomic account/creator budgets, caching/idempotency and unconfirmed-response recovery. Existing creator recordings retain their duration checks. Migration 007 preserves existing data. Local free account is restricted to the creator and a 2,000-character cap; commercial use and native-speaker/device approval remain gated. One 437-character live Hindi generation produced 32.1-second narration, 13 caption phrases and an actual MP4. See [`VID-11.md`](../engineering/VID-11.md).
+
+VID-12 execution (2026-11-15): owner requested and resumed integrated quality validation. Added six explicit synthetic 30/45/60-second voice-path rendering controls, verified preview/export/audio/checksum checks, retained-real-Hindi replay without new provider calls, candidate-bound full validation and stricter existing release readiness. Added pending independent rendered-quality/generated-narration review records and real-speech evidence templates. These controls do not approve pronunciation, browser/device QA, commercial licensing or coordinated restoration. See [`VID-12.md`](../engineering/VID-12.md).
+
+VID-12 final developer evidence (2026-11-15): `npm run check` and full workspace builds passed; 315 tests passed/two opt-in skips. Six synthetic transport/render controls passed (30/45/60 seconds for each voice metadata path), including decoded audio, preview/export parity and retained/restored checksums. Retained real Hindi narration replay passed through current v2 with 13 provider-timed captions and zero new provider calls. Existing readiness correctly remains no-go with 25 required human/real-speech/licensing/operational approvals missing. This is IMPLEMENTATION_COMPLETE, not QA_PASSED or COMPLETE. Evidence: [`VID-12.md`](../engineering/VID-12.md) and `../engineering/evidence/vid12-*.json`.
+
+VID-11 manual-QA recovery correction (2026-11-15): investigated the exact failed narration. Existing audio was 69.6 seconds for a 30-second target; cached-failure reads and stale refresh state made Generate appear inert. Replaced dead-end generation with explicit status/recovery, fixed take refresh, gated all new generations by remaining allowance, and added measured AI-specific duration errors. Updated the saved failure message without synthesis, audio alteration or budget/cap changes. See [`VID-11.md`](../engineering/VID-11.md). Review/QA and candidate-bound release validation remain pending.
+
+VID-11 local access configuration (2026-11-15): at the owner's explicit request, added the active account matching the supplied email to the non-commercial AI voice test access list and reloaded the API. Existing access entries, the 2,000-character account/creator caps and reservations were preserved. The shared app allowance has 29 characters remaining; access does not reset or increase narration allowance. No synthesis was requested.
+
+VID-11 inline revision/allowance follow-up (2026-11-15): owner rejected the artificial low allowance block and requested on-screen content regeneration. Added an inline script editor and explicit 3-credit regeneration using the existing Groq/Gemini generation workflow, with bounded progress/status recovery and review before creating a new video copy. Original recordings/exports remain intact. Verified ElevenLabs free account: 8,422 provider characters remaining. Raised local account/creator caps from 2,000 to 10,000 within verified free allowance; 1,971 existing reservations were preserved, leaving 8,029 app characters. Provider quota safeguards and non-commercial access restrictions remain. No synthesis or script generation was performed during configuration.
+
+CR-02/BILL-01 credit-balance regression (2026-11-16): exact failed script account had 60 credits in the immutable ledger but a stale spendable balance of zero. Repaired only the materialized balance to 60 after checking no generation was active; no credits granted or ledger rows changed. Mongo commercial grants now update the balance and ledger in one transaction with duplicate protection, and the header/usage API reads the same spendable balance as generation. Added retry visibility for a rejected start request. Docker development Mongo is configured as a single-node replica set for transactions. Regression and real Atlas transaction/rollback checks recorded in [`CREDIT_BALANCE_SYNC.md`](../engineering/CREDIT_BALANCE_SYNC.md).
+
+VID-10 professional graphics follow-up (2026-11-16): IMPLEMENTATION_COMPLETE under the owner’s exported-video QA feedback. Add a new shared `saffron-v3` renderer with distinct explanatory scenes, source-supported inbox/food/travel/meeting illustrations, caption-led action emphasis and native-text labels. Make it the default for new storyboard videos across both voice paths and expose it through existing **Refresh visuals**. Preserve authored edits, audio/captions/timings and immutable historical exports. Rerender the exact reported MP4 without provider calls; verify decoded frames, original audio packets, migration compatibility and regression tests. Details: [VIDEO_VISUAL_QUALITY.md](../engineering/VIDEO_VISUAL_QUALITY.md). Independent visual approval and device QA remain pending.
+
+VID-10 graphics verification: 330 tests passed, two opt-in skips; full lint, typecheck, architecture, secret scan and web production build passed. The exact reference was rendered as a 49.9-second MP4 with six distinct story treatments and all 781 original AAC packets unchanged. Migration 008 passed twice against development MongoDB. Full worker/API reloaded after healthy connectivity and idle-queue checks. No provider calls, account resets or historical media replacements. See [retained visual evidence](../engineering/VIDEO_VISUAL_QUALITY.md). Independent visual/device QA remains pending.
+
+VID-10/VID-06 reported QA correction (2026-11-16): IMPLEMENTATION_COMPLETE. The exact Hindi linear/binary-search video exposed missing algorithm coverage and filler labels. Add a correct sorted-array demonstration, strict source-related asset selection, meaningful Hindi labels and migration 009; preserve the saved narration/captions/timing and custom edits. Export disablement was the configured three-export limit correctly reflecting three completed exports. The owner selected a local monthly allowance of 10; existing usage is retained, production bounds remain three. Add visible quota reason/renewal, allowance retry and access to existing downloads. Verification: [VIDEO_VISUAL_QUALITY.md](../engineering/VIDEO_VISUAL_QUALITY.md).
+
+Search/allowance correction verification: full suite passed 333 tests with two opt-in skips; the additional saved-export-at-zero-allowance regression also passed. Lint, workspace typecheck, web production build, architecture and secret checks passed. Rendered and inspected the exact 55.867-second Hindi script with 19 retained captions, correct algorithm demonstration and zero provider calls. Migration 009 passed twice and preserved legacy validators. API/full worker reloaded without resets; canonical local allowance verified at 10 total, three used, seven available, with production bounds protected. [Evidence](../engineering/evidence/video-search-relevance.json). Independent visual/device review remains pending.
+
+STOR-01 execution started 2026-11-26 at the owner’s request. Status: IN_DEVELOPMENT. Implementing all six subtasks; live R2 credentials/test bucket are not yet configured. Existing local data and configuration remain active.
+
+STOR-01 deferred 2026-11-27 at the owner’s explicit request to drop Cloudflare for now. Local storage and seven-day retention remain active. Removed unfinished R2 runtime wiring, migrations and SDK dependencies from active source; retained the plan and private development snapshots in `.ci-artifacts/stor01/deferred-source/` for future review. No R2 bucket, API key, budget alert, media migration or runtime cutover was completed. Cloudflare subscription activation was not confirmed in the dashboard; no subscription cancellation was attempted. Resume only on a new owner request.
+
+VID-11 recurring narration allowance correction (2026-11-29): IMPLEMENTATION_COMPLETE; independent QA pending. The app’s 213-character remaining balance incorrectly blocked an 849-character script despite a read-only provider check showing 2,169 available. Default to provider-managed quota; retain app budgets as explicit opt-in through ELEVENLABS_ENFORCE_APP_CHARACTER_CAPS. UI no longer blocks on historical app totals or displays an artificial balance in this mode. Existing counters, consent, licensing/access and idempotency are preserved. Targeted regression tests, typecheck, lint and production web build passed. The development API automatically reloaded after the source change; persistent MongoDB connectivity and API health were verified. No narration request or counter reset was performed. See [VID-11.md](../engineering/VID-11.md).
+
+DISC-01 Explore relevance correction (2026-11-29): explicit searches now use the submitted topic without browse examples or profile audience text. Off-topic generated output triggers the existing provider fallback. Stored search uses whole topic terms, and late responses cannot replace a new search. AI-generated cards identify their origin instead of showing the profile niche as a topic label. See [DISC-01 behavior](../research/DISC-01_DISCOVERY_APIS.md).
+
+DISC-01 verification: 341 tests passed and two were skipped. One live Groq search for “binary search in DSA” returned five on-topic ideas with an isolated Fitness profile. The final live recheck hit Groq HTTP 429 and Gemini HTTP 503. Automated coverage verified the final topic guard, provider fallback, stored search, and overlapping requests.
+
+AI-05 recurring script quota correction (2026-11-29): recent failures recorded provider quota exhaustion and the Gemini free daily limit was confirmed live. Source-free drafts now use the creator-topic angle locally before one remote script request, and provider output budgets are bounded for angles and scripts. The workspace displays the specific quota or provider failure. See [AI provider behavior](../engineering/AI_PROVIDERS.md).
+
+AI-05 repeat script failure follow-up (2026-11-29): the latest writing jobs exposed a fallback quota that obscured the primary failure. Capture normalized codes for both providers. Script writing may make one bounded Groq recovery request after Gemini fails, for a short provider-specified wait or invalid output. Daily quotas remain terminal for that provider. See [AI provider behavior](../engineering/AI_PROVIDERS.md).
+
+VID-11 local access update (2026-11-29): added one owner-approved active creator account to the local non-commercial AI voice allowlist. Existing entries and narration settings were preserved. Reloaded the development stack and verified the account is eligible without generating audio.
+
+VID-11 English language support (2026-11-29): added English to the shared language catalog and database taxonomy. The script format step lets the creator choose the draft language, and English drafts can use the configured English-capable AI voice. Existing script defaults and non-commercial access controls remain in place. See [VID-11](../engineering/VID-11.md).
+
+VID-11 real provider quota correction (2026-11-29): the ElevenLabs account had 85 of 10,000 credits available for a 1,005-character English script. Show the live provider balance and reset date when available. Classify provider quota rejections explicitly and retain the saved script and recording alternative. See [VID-11](../engineering/VID-11.md).
+
+RAG-02 implementation verification (2026-12-01): the owner authorized technical work from the source audit. Added allowlisted Hindi water-cycle retrieval on idea detail, a five-source seed and automatic stale, correction and conflict handling. Migration 011 ran twice on isolated MongoDB and repaired the topic index. Authenticated HTTP and indexed queries passed. Full regression passed 373 tests with two skips. The deployment flag defaults off and the real creator baseline remains open for RAG-05. See [RAG-02 evidence retrieval](../research/RAG-02_EVIDENCE_RETRIEVAL.md).
+
+### Local script queue repair, 2026-12-04
+
+Investigated the long angle-selection wait. The operation was queued with no Redis generation consumer. Restored the normal local worker and corrected queued progress text so it shows the worker wait. See [generation operations](../engineering/AI_GENERATION.md).
+
+### Instagram sharing UX refinement, 2026-12-04
+
+Owner requested a review of the export screen's Instagram sharing area. Implemented a compact card, clearer manual-sharing notice, optional caption prompt, aligned footer and contextual Copy caption action. Publish to Instagram follows the editor. See [design review](../design/DESIGN_REVIEW.md#instagram-sharing-refinement-2026-12-04).
+
+### Local direct Instagram posting enabled, 2026-12-04
+
+Verified one approved full-length Reel through Meta resumable upload. Applied the Instagram job migrations, enabled local direct publishing, corrected local FFprobe configuration and verified that Chrome offers the publish review. See [upload recovery](../engineering/INSTAGRAM_REELS_PHASE1.md#direct-mp4-upload-recovery-2026-12-04).
+
+# Instagram sharing progress and caption improvement
+
+- Show the actual publishing stage while Instagram prepares and publishes a Reel, including after reopening its export.
+- Prefill an editable caption from the exported script snapshot and keep local edits through a browser session; confirmed posts keep their saved caption.
+
+# Script queue recovery
+
+- Restore the local generation worker and recover scripts still queued after 30 seconds when their status is checked. Protect queued cancellation against races with worker claims.
+
+STOR-01.1 (2026-12-04): added private optional storage-location metadata, migration 017 and shared fail-closed API/worker provider configuration. Legacy records remain local; no cloud writes, data migration, retention change or production schema application was performed. STOR-01.2 provides the R2 adapter.
+
+STOR-01.2 (2026-12-04): added the S3-compatible R2 adapter, Mongo reservation registry and migration 018, API/worker wiring, owned object paths, byte/checksum verification and bounded upload claims. The existing seven-day retention and local default remain. Unit tests use an isolated simulated object service; no R2 bucket, credentials, cloud upload, live migration or cutover was used. Live private-bucket verification remains STOR-01.6.
+
+STOR-01.3 (2026-12-04): added owner-authorized short-lived R2 access links, playback recovery and position restoration, and authenticated local/cloud download fallback. R2 bucket CORS and real-device playback remain to be verified during STOR-01.6; no cloud activation or migration was performed.
+
+STOR-01.4 (2026-12-04): new R2 exports retain 30 days and narration seven; local media retain seven. Cleanup preserves expired export history, retries failed removals, tracks reserved and deleting bytes, and does not change successful export usage. Library and export screens show recording availability and video expiry separately. Simulated storage tests passed; bucket lifecycle rules and live retention verification remain pending STOR-01.6.
+
+STOR-01.5 (2026-12-04): added owner-scoped dry-run inventory, verified resumable copy, atomic media/job location switch, rollback and explicit retained-copy cleanup commands. Original local files and expiry are preserved. Tests use simulated Mongo transactions and R2; no real migration, database modification or cloud cutover was performed. Live replica-set and private-bucket verification remain STOR-01.6.
+
+STOR-01.6 (2026-12-04): storage, video and Instagram regression tests passed. In an isolated disposable MongoDB 7 replica set, migrations 017 and 018 were each applied twice; synthetic media copy and rollback passed with strict validators and real transactions using a simulated object service. Fixed both storage CLI entry points to run as ES modules and added startup guards. A guarded live R2/renderer smoke command is ready. Live R2 upload, signed/range download, cleanup, bucket CORS/lifecycle and real-device checks remain blocked on a private test bucket and credentials. No existing media or configured Atlas database was changed; production rollout remains disabled.
+
+STOR-01.6 live follow-up (2026-12-04): owner authorized activation and scoped setup. The private Standard test bucket was created, its account token is restricted to object read/write for that bucket, a $5 account budget alert is enabled, and credentials were saved privately in `.env`. Synthetic live R2 audio round-trip, real render, signed full/range downloads, unsigned S3-endpoint denial and cleanup passed. A Chrome session successfully read a range, sought a synthetic video and rejected an expired link. An isolated MongoDB replica set and the real test bucket passed combined copy/rollback and cleanup. CORS is restricted to the two local development origins; delayed test-prefix lifecycle rules are enabled. Test bucket was empty afterward. No configured Atlas schema, existing media or runtime storage provider was changed. Physical-device QA and a separately controlled rollout remain outstanding.
+
+Storage migration follow-up (2026-12-04): owner requested moving generated assets out of the repository and deleting local copies only after verified R2 migration. Inventory found 22 registered media files and 15 unregistered files in the local media directory. Applied additive validators 017 and 018 to the configured Atlas database; a private local metadata snapshot was made first. The migration cleanup command now supports explicit `--discard-rollback` to remove an individually verified local copy without waiting seven days. Existing retention and default seven-day rollback are unchanged unless the flag is used. Migration and R2 adapter tests passed. Archive and runtime cutover are in progress; no local media have been deleted.
+
+Storage cutover follow-up (2026-12-04): local API and worker now use the private R2 bucket. All 22 registered media files were copied, checksum verified, atomically switched and their local copies removed; original expiry dates remain in effect. An independent private archive of 143 generated assets was verified, and 106 archived files in the repository plus 15 unregistered local media files were removed after additional checks. The working media directory is outside the repository. The API and worker restarted and storage/migration tests passed. The remaining 28 media files in the repository belong to the FFmpeg build/test toolchain, not generated user videos. End-to-end Library playback and Instagram publishing after this cutover still need verification.
+
+Repository cleanup (2026-12-05): archived six unrelated Reel production and caption files to private R2 prefix `creatorpulse-archive/2026-12-04T18-38-49.915Z/`, verified the copies and removed the local files. Reset tracked TypeScript build caches, removed untracked caches and ignored future cache and Reel export files. Kept the Devanagari font used by the video renderer and the preview image used by the end-to-end tests. Architecture checks and 26 targeted storage, rendering and video UI tests passed.

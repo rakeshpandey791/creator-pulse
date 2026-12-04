@@ -179,3 +179,9 @@ These are intentionally deferred and must be resolved before implementation or d
 - [ ] Source provenance and uncertainty are retained.
 - [ ] Free/open-source operation is feasible for local MVP and early beta.
 - [ ] Migration path exists for paid providers and pgvector.
+
+## 14. Planned evidence-backed creation pilot
+
+**Proposed decision.** Use bounded MongoDB retrieval, stable source IDs and a separate register of reviewed writing examples. This reuses the existing research and generation infrastructure and limits the first comparison to changes creators can experience in their current workflow.
+
+Evaluate semantic retrieval after measuring missed matches on real creator queries. Route each pilot through the same provider configuration as its control and record support, cost and latency before expanding. See [engineering design §10.1](ENGINEERING_DESIGN.md#101-evidence-backed-creation-pilot) and [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1).

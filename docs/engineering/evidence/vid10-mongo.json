@@ -1,0 +1,11 @@
+{
+  "testedAt": "2026-11-15T08:18:21.277Z",
+  "migrationRerunnable": true,
+  "legacyProjectAccepted": true,
+  "newMotionStylePersisted": true,
+  "nestedExportAccepted": true,
+  "invalidStoryboardRejected": true,
+  "ownerCacheRead": true,
+  "fixtureOnlyCleanup": true,
+  "staleProjectionCannotRegress": true
+}

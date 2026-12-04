@@ -309,6 +309,17 @@ AI-05 uses a shared Groq-first structured transport with one-way Gemini fallback
 - Flag finance and health-related claims for caution/disclaimer handling.
 - Store only the minimum prompt/output data needed for product functionality and quality analysis.
 
+### 10.1 Evidence-backed creation pilot
+
+Reuse Research for corpus selection and provenance, Discovery for Explore, Generation for the existing asynchronous script operation, and Language for reviewed style examples. Resolve relevant evidence for the selected topic and angle before building the script prompt. Start from ranked idea evidence and permitted MongoDB sources. For an Explore-generated idea with sparse evidence, run bounded query-based retrieval using topic, audience and optional consented coarse geography. Launch the pilot behind a reversible per-cohort flag.
+
+1. Normalize the query and apply mandatory source-status, topic, applicability and scope filters. Enrich allowlisted results with source ID, canonical URL, excerpt, effective or published date and retrieval timestamp. Deduplicate and handle corrections, expiry and conflicts. Rank on applicability, authority and relevance before recency, with a bounded context size. Keep local, broader-scope and missing coverage distinguishable. Local Pulse may supply candidates subject to these checks.
+2. Use the same selected evidence set for angle selection and drafting. Ask for structured material claims tied to stable source IDs supplied in the request. The server checks allowed IDs, validates cited spans against the retrieved evidence, and applies domain validation for material claims such as deadlines and eligibility. An ID or span match alone does not establish factual support. Omit or move uncertain claims to the review area. Build displayed source metadata from server records, with no model-created links or proof labels.
+3. Extend existing idea detail and generation result contracts additively with coverage and optional provenance for the current revision. Return line or claim anchors, validated source IDs with safe projections, and unresolved review notes separately from copyable script content. Bind provenance to the generated revision. Mark edited claims for recheck when they change and preserve legacy drafts, existing queue/idempotency behavior, cancellation and credit settlement.
+4. Reuse this evidence context for the later Explore upgrade. Keep generated personal context creator-scoped and revalidate retrieved sources when the creator moves from Explore to writing. For regional phrasing, pass a separate bounded section of reviewed language examples selected by language variety, format and tone. Treat that section as style guidance and exclude it from citation results.
+
+Keep the existing provider interface and lexical MongoDB retrieval baseline. Evaluate semantic retrieval only if relevance failures on real creator queries justify an experiment. Capture safe counts and timings for retrieval, scope fallback, unsupported claims and provider cost. Keep topic text, creator briefs, raw prompt material and source payloads out of telemetry. Compare a feature-flagged pilot and current flow using the same provider configuration. See [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1).
+
 ## 11. Recommendation engine architecture
 
 ### Candidate pipeline
@@ -356,7 +367,7 @@ Fetch → validate source response → normalize topic/entity/language/date → 
 
 ## 13. Regional-language processing
 
-Supported languages are Hindi, Hinglish, Bhojpuri, Punjabi, Haryanvi, Telugu and Kannada.
+Supported languages are Hindi, Hinglish, Bhojpuri, Punjabi, Haryanvi, Telugu, Kannada and English.
 
 - Normalize language identifiers internally; display human-friendly names in the UI.
 - Preserve selected language and platform in every generation request.
@@ -554,5 +565,7 @@ Secrets are injected through the deployment environment. CI must run linting, un
 | Direct publishing is deferred                       | Keep platform port and permissions model separate from MVP idea workflows     |
 
 ## 26. Implementation boundaries and non-goals
+
+The additive [Instagram Reels Phase 1 design](INSTAGRAM_REELS_PHASE1.md) defines its OAuth integration, owner-scoped media handoff, durable publishing job and rollout constraints. Its starting point is a completed video export from the existing renderer.
 
 This design does not define database schemas, UI implementation details, direct social publishing, production payment-provider integration or an exact cloud vendor. Those decisions require the next implementation planning step or explicit product/engineering approval.

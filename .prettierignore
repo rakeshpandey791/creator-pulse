@@ -2,5 +2,7 @@ node_modules
 dist
 .next
 .next-dev
+.next-e2e
 coverage
 package-lock.json
+.ci-artifacts

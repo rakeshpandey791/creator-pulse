@@ -601,14 +601,22 @@ export function IdeaCardView({
   return (
     <article className={`idea-card ${featured ? "idea-card-featured" : ""}`}>
       <div className="idea-card-rail">
-        <span>{idea.score?.label ?? "Research signal"}</span>
-        <span className="idea-card-index">
-          {idea.score ? `${Math.round(idea.score.overallScore)}/100` : "—"}
+        <span>
+          {idea.origin === "generated_variant"
+            ? "AI-generated idea"
+            : (idea.score?.label ?? "Research signal")}
         </span>
+        {(idea.origin !== "generated_variant" || idea.score) && (
+          <span className="idea-card-index">
+            {idea.score ? `${Math.round(idea.score.overallScore)}/100` : "—"}
+          </span>
+        )}
       </div>
       <div className="idea-card-body">
         <div className="idea-context">
-          <span>{taxonomyLabel(idea.nicheId)}</span>
+          {idea.origin !== "generated_variant" && (
+            <span>{taxonomyLabel(idea.nicheId)}</span>
+          )}
           <span>{taxonomyLabel(idea.platformId)}</span>
           <span>{taxonomyLabel(idea.languageId)}</span>
         </div>
@@ -619,7 +627,9 @@ export function IdeaCardView({
         </h2>
         <p>{idea.summary}</p>
         {idea.reason && <p className="idea-reason">{idea.reason}</p>}
-        <ScoreSummary score={idea.score} />
+        {(idea.origin !== "generated_variant" || idea.score) && (
+          <ScoreSummary score={idea.score} />
+        )}
         <div className="idea-actions">
           <Link
             className="text-action"

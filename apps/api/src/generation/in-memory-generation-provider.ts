@@ -7,9 +7,10 @@ import {
   type ProviderTelemetry,
   type TextGenerationProvider,
 } from "@creator-pulse/contracts";
+import { pilotClaim, type PilotDraftProvider } from "./pilot-draft.js";
 
 export class InMemoryGenerationProvider
-  implements TextGenerationProvider, GroundedAngleProvider
+  implements TextGenerationProvider, GroundedAngleProvider, PilotDraftProvider
 {
   readonly name = "fake";
 
@@ -65,6 +66,26 @@ export class InMemoryGenerationProvider
       outcome: "success",
     };
     return { content, telemetry };
+  }
+
+  async proposePilotDraft(
+    input: Parameters<PilotDraftProvider["proposePilotDraft"]>[0],
+  ) {
+    return {
+      proposal: {
+        opening: "question" as const,
+        claims: input.sources
+          .slice(0, input.durationSeconds < 45 ? 1 : 3)
+          .map(pilotClaim),
+        unresolved: [],
+      },
+      telemetry: {
+        provider: this.name,
+        model: "deterministic-pilot-v1",
+        durationMs: 0,
+        outcome: "success" as const,
+      },
+    };
   }
 }
 

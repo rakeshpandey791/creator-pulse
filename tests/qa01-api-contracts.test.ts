@@ -12,8 +12,12 @@ import { LanguageController } from "../apps/api/src/language/language.controller
 import { ObservabilityController } from "../apps/api/src/observability/observability.controller";
 import { SafetyController } from "../apps/api/src/safety/safety.controller";
 import { LocalPulseController } from "../apps/api/src/research/local-pulse.controller";
+import { VideoController } from "../apps/api/src/video/video.controller";
+import { VideoJobsController } from "../apps/api/src/video/video-jobs.controller";
 
 const controllers = [
+  VideoController,
+  VideoJobsController,
   CommercialController,
   CreatorProfileController,
   DiscoveryController,
@@ -74,6 +78,15 @@ describe("QA-01 API route contracts", () => {
         "POST /v1/safety/publish",
         "GET /v1/languages",
         "GET /v1/health/metrics",
+        "POST /v1/video/script-revisions",
+        "POST /v1/video/projects",
+        "GET /v1/video/projects",
+        "GET /v1/video/projects/:projectId/workspace",
+        "GET /v1/video/projects/:projectId/preview",
+        "PATCH /v1/video/projects/:projectId",
+        "POST /v1/video/projects/:projectId/narration",
+        "POST /v1/video/projects/:projectId/exports",
+        "GET /v1/video/projects/:projectId/media/:mediaId/download",
       ]),
     );
   });

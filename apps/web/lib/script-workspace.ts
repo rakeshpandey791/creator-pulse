@@ -21,17 +21,19 @@ export function buildScriptGenerationInput(
   creatorContext?: string,
   creatorBrief?: string,
   durationSeconds = SCRIPT_DURATION_SECONDS,
+  language = idea.languageId,
 ): GenerationInput {
   const context = [
-    creatorContext?.trim() ?? "",
     creatorBrief?.trim()
       ? `What the creator wants to say: ${creatorBrief.trim()}`
       : "",
+    creatorContext?.trim() ?? "",
   ]
     .filter(Boolean)
-    .join("\n");
+    .join("\n")
+    .slice(0, 1200);
   return {
-    language: idea.languageId,
+    language,
     platform: idea.platformId,
     outputs: ["hooks", "script", "cta"],
     durationSeconds,
@@ -40,7 +42,11 @@ export function buildScriptGenerationInput(
   };
 }
 
-export function generationPhaseLabel(phase: string | undefined) {
+export function generationPhaseLabel(
+  phase: string | undefined,
+  status?: string,
+) {
+  if (status === "queued") return "Waiting to start your script";
   switch (phase) {
     case "finding_angle":
       return "Finding the angle";

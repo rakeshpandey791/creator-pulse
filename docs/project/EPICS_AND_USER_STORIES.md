@@ -97,3 +97,56 @@ Acceptance criteria:
 - Reservation prevents accidental overspend and settlement/refund handles failure.
 - Plan and entitlement changes are configurable without a client release.
 - MVP payment may use mock/manual provider records; no card credentials are stored.
+
+## Epic E17 — Evidence-backed creation pilot
+
+### E17-S1 — Verify a script before recording
+
+As a creator who already has a topic, I want to see which lines my sources support so I can finish fact-checking and start recording.
+
+- Explore-to-Script carries the relevant evidence through to the editor.
+- A factual line opens its supporting excerpt and source. Unresolved lines stay separate from the copyable draft.
+- Attribution follows the draft version, and a retry preserves edits and credit semantics.
+- Tasks: RAG-01 to RAG-05.
+
+### E17-S2 — Find an angle worth filming
+
+As a creator exploring a topic, I want a concrete angle and its evidence so I can decide whether the idea fits my audience.
+
+- Results explain what can be filmed and distinguish local, broader and unavailable evidence.
+- A selected angle opens as the same idea in Script with valid evidence carried forward.
+- Task: RAG-06.
+
+### E17-S3 — Read a natural regional-language draft aloud
+
+As a creator working in a regional language, I want the draft to use phrasing I would actually say so I spend less time rewriting.
+
+- Reviewed examples guide the selected variety. Fact citations remain tied to research sources.
+- Sparse example coverage keeps the existing language behavior available.
+- Task: RAG-07.
+
+## Epic E18 — Instagram Reels publishing Phase 1
+
+### E18-S1 — Connect an eligible account and reuse an export
+
+As a creator, I want to connect Instagram and return to the export I was reviewing.
+
+- The consent flow displays the linked account and returns to the same export.
+- An ineligible or disconnected account leaves the MP4 available for manual posting.
+- Tasks IGP-01 to IGP-03.
+
+### E18-S2 — Confirm and publish one Reel
+
+As a creator, I want to check the video, caption and destination before publishing and know whether it went live.
+
+- A publish requires explicit confirmation. A repeat click returns the same job.
+- Reloading shows the same status. A confirmed post has a receipt and a link when available.
+- Tasks IGP-04 and IGP-05.
+
+### E18-S3 — Validate the workflow and release it safely
+
+As an operator, I want to verify test publication before enabling external creators.
+
+- The managed-account test and access grant are documented.
+- Eligible cohort members can publish and operators can pause new submissions.
+- Tasks IGP-06 and IGP-07.

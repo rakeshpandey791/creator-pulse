@@ -134,6 +134,10 @@ No market size, adoption, competitor, pricing or creator-behavior statistics are
 
 ## 7. Change history
 
+- 2026-12-01: Owner requested Instagram as Phase 1 of the publishing workstream, to follow the existing script-to-video path. Plan immediate posting of a confirmed rendered Reel via an eligible professional account. Keep the original MVP boundary and stage external-creator access behind Meta approval. [PRD §21](PRD.md#21-instagram-reels-publishing-phase-1-p1).
+
+- 2026-11-29: Added the P1 evidence-backed creation pilot in [PRD §20](PRD.md#20-evidence-backed-creation-pilot-p1). Prioritise verifying a script before recording, then evaluate source-backed Explore and regional phrasing independently. Hindi education is the proposed first cohort. Source availability, participant recruitment and the first regional variety are open decisions. Keep release expansion contingent on measured creator benefit.
+
 - 2026-11-13: Approved planning a separate free-first script-to-video pilot: 30–60-second vertical explainers, template diagrams, creator-recorded/uploaded voice, editable captions and MP4 download. Tools must not require paid generation/caption APIs; self-hosted compute still has costs. Remotion eligibility is a prerequisite. AI narration, cinematic generation, direct publishing and paid scale-up remain outside this pilot. See `VIDEO_PILOT.md` and VID-01–VID-07. Product direction approval does not mark design, implementation, review or QA complete.
 
 - 2026-11-10: Initial decision record created from product discovery discussion.

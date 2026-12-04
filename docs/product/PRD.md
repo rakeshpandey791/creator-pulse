@@ -2,14 +2,15 @@
 
 **Status:** Draft for product approval  
 **Phase:** 1 — Product requirements  
-**Last updated:** 2026-11-10  
+**Last updated:** 2026-11-29
+
 **Owner:** Product
 
 ## 1. Executive summary
 
 CreatorPulse is an AI-powered content intelligence platform for Indian micro-creators with 10K–100K followers. It helps creators discover relevant video ideas, understand why an idea may be worth creating, and turn a selected idea into a ready-to-record 30–60 second script.
 
-The MVP covers Instagram, YouTube and Facebook short-form video; six initial niches (fitness, food, finance, education, entertainment and lifestyle); and Hindi, Hinglish, Bhojpuri, Punjabi, Haryanvi, Telugu and Kannada. It combines personalized recommendations, search, trend/topic research, explainable opportunity scoring, evidence, hooks, scripts, calls to action, saving, status management and optional creator feedback.
+The MVP covers Instagram, YouTube and Facebook short-form video; six initial niches (fitness, food, finance, education, entertainment and lifestyle); and Hindi, Hinglish, Bhojpuri, Punjabi, Haryanvi, Telugu, Kannada and English. It combines personalized recommendations, search, trend/topic research, explainable opportunity scoring, evidence, hooks, scripts, calls to action, saving, status management and optional creator feedback.
 
 The product will launch as freemium with a shared monthly credit system. Direct publishing to social platforms is deliberately planned after MVP because it requires platform-specific permissions, OAuth, API availability, review and operational support.
 
@@ -140,7 +141,7 @@ Launch targets should be set after qualitative research and a baseline beta; the
 - Niche, audience, platform and language preferences
 - Personalized idea discovery and daily recommendation feed
 - Manual topic search
-- Regional-language idea generation for the seven launch languages
+- Idea generation in the supported languages
 - Basic trend and topic research
 - Explainable opportunity scoring
 - Competition and freshness indicators, labeled as estimates where appropriate
@@ -233,11 +234,11 @@ The system shall label AI-generated content, avoid unsupported factual claims, p
 
 ### FR-12: Direct publishing (P1)
 
-After MVP, the product may support authorized publishing or scheduling to supported platforms. It shall require explicit OAuth consent, show the destination account and privacy settings, confirm the final content, report platform-specific failures and never retain credentials directly. Support shall depend on each platform’s approved APIs, permissions and policy review.
+After the original MVP, [Instagram Reels Phase 1](#21-instagram-reels-publishing-phase-1-p1) adds immediate publishing for eligible accounts. Publishing shall require explicit OAuth consent, show the destination and supported placement options, confirm the exact export and caption, and report platform-specific failures. CreatorPulse shall never ask for a platform password. OAuth tokens are stored encrypted server-side. Other platforms and scheduling depend on later feasibility and review.
 
 ## 9. Non-functional requirements
 
-- **Language quality:** Native-speaker evaluation is required for all seven launch languages. Outputs must preserve natural phrasing, code-switching conventions where appropriate and culturally suitable CTAs.
+- **Language quality:** Native-speaker evaluation is required for all supported languages. Outputs must preserve natural phrasing, code-switching conventions where appropriate and culturally suitable CTAs.
 - **Trust and provenance:** Research outputs must retain source metadata and timestamps. The system must distinguish observed signals from generated interpretation.
 - **Availability:** Core feed, search and saved-library actions should be resilient to temporary research-provider or model-provider failures.
 - **Performance:** Common feed, search and library interactions should feel responsive; long-running research and generation must expose progress and recoverable failure states.
@@ -415,7 +416,7 @@ Direct publishing is dependent on approved platform publishing endpoints, OAuth 
 
 ### Risks
 
-- Quality may vary materially among seven languages and six niches.
+- Quality may vary materially among supported languages and niches.
 - Trend signals may be incomplete or biased toward English and larger creators.
 - Platform data access may change.
 - Generated scripts may contain inaccurate or regulated claims.
@@ -428,7 +429,7 @@ Direct publishing is dependent on approved platform publishing endpoints, OAuth 
 - Creators want one integrated discovery-to-script workflow.
 - Daily recommendations create a repeat habit.
 - Evidence increases trust and action.
-- The seven chosen languages represent meaningful early demand.
+- The supported languages represent meaningful early demand.
 - Creators will voluntarily provide feedback.
 - Credits are understandable and acceptable.
 
@@ -447,7 +448,7 @@ Direct publishing is dependent on approved platform publishing endpoints, OAuth 
 The MVP is launch-ready when:
 
 1. Onboarding, feed, search, research, scoring, evidence, generation, library, feedback, credits and subscriptions work end to end.
-2. All seven languages have passed native-speaker quality review for representative hooks, scripts and CTAs.
+2. All supported languages have passed native-speaker quality review for representative hooks, scripts and CTAs.
 3. All six niches have representative test coverage and known limitations.
 4. Source links, timestamps and uncertainty labels are present wherever research is displayed.
 5. Credit charging, failed-operation reconciliation, payment and entitlement flows have been tested.
@@ -477,13 +478,14 @@ The MVP is launch-ready when:
 - Add richer script controls for tone and duration.
 - Improve source confidence and freshness explanations.
 - Add content calendar/planning support.
+- Run the [evidence-backed creation pilot](#20-evidence-backed-creation-pilot-p1) with an initial creator cohort. Expand only after the individual use cases meet their validation gates.
 
 ### V1.2
 
 - Validate and add further regional languages.
 - Add creator performance feedback loops where data access and consent permit.
 - Add advanced competitor and opportunity analysis.
-- Begin direct publishing feasibility pilots for supported platforms.
+- Run [Instagram Reels Phase 1](#21-instagram-reels-publishing-phase-1-p1) as the first direct publishing pilot.
 - Add stronger saved-library workflows and batch actions.
 
 ### V2
@@ -501,3 +503,34 @@ The MVP is launch-ready when:
 - **Competition:** An estimate of saturation or creator coverage, not a guarantee of difficulty.
 - **Credit:** A unit consumed by a defined research or generation operation.
 - **Native-language quality:** Natural, culturally appropriate language reviewed for the intended creator audience.
+
+## 20. Evidence-backed creation pilot (P1)
+
+This additive pilot extends FR-4, FR-5, FR-7 and FR-11 through the existing Explore and Script workspace. It tests whether retrieving relevant source material helps creators choose, verify and record a video faster. Initial cohort assumption: Hindi short-form education creators with 10K–100K followers. The initial candidate topic is school-level water-cycle explainers in Hindi. Use reviewed, attributed fact summaries from the [RAG-01 source audit](../research/RAG-01_SOURCE_AUDIT.md). Exam and admissions notices require a separate source decision. Keep the existing credit model and language scope.
+
+| ID      | Creator need                                                                   | Product requirement                                                                                                                                                                                                                                                                                                                                                           | Release sequence                                              |
+| ------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| RAG-UC1 | “I know my topic. Help me record it without checking every fact from scratch.” | From Explore, open a selected idea and generate an editable draft. Carry relevant evidence into the script. In the editor, associate material factual claims (such as a deadline or eligibility rule) with a source title, link, date and supporting excerpt. Put unresolved claims in a separate review area so the creator can verify them before adding them to the draft. | First creator pilot                                           |
+| RAG-UC2 | “Help me choose an angle worth filming on this topic.”                         | In Explore, return relevant angles with a short filming suggestion and the sources that actually support the angle. Show the geographical scope of the evidence and whether coverage is limited, stale or unavailable. Offer a clearly labelled brainstorming result or refinement when coverage is thin.                                                                     | Expand after the first pilot demonstrates value               |
+| RAG-UC3 | “Give me a script that sounds natural when I say it.”                          | For a validated regional variety, use native-speaker-reviewed writing examples to guide cadence and phrasing. Preserve the selected language and script preferences. Show research citations only for factual claims. Use the regular drafting flow when reviewed examples are unavailable.                                                                                   | Expand after the first pilot, one validated variety at a time |
+
+For RAG-UC1, prioritise authoritative sources and their latest applicable versions. If sources conflict, are superseded or refer to a different place or audience, keep the factual claim out of the record-ready draft until it can be verified. Preserve edits and credit handling across fallback and retry. Describe weak evidence in plain language and preserve the existing idea-to-video handoff from the reviewed script.
+
+### Validation and rollout decisions
+
+- **RAG-UC1:** Compare the current flow with the sourced flow with 8–12 target creators using real topics. Counterbalance the order with two comparable briefs per creator. Measure time from topic entry to a draft the creator would record, substantive edits and the completion rate. Include thin or conflicting evidence and report incomplete sessions. Proposed go threshold: at least 20% lower median time, no increase in median substantive edits or decline in completion rate, and zero unsupported material claims presented as verified in the reviewed sample. Reviewers check that links are valid and excerpts actually support the claims.
+- **RAG-UC2:** Measure time from search to a creator-selected filmable angle and the rate of sessions that produce one. Proposed go threshold: at least 20% lower median selection time, no decline in selection rate, and no unsupported local/trend labels in reviewed results.
+- **RAG-UC3:** Compare scripts with and without reviewed writing examples using the same facts in both. Proposed go threshold: at least 20% fewer median lines rewritten before recording, at least 80% of pilot drafts rated natural enough to say aloud by native reviewers, and no regression in factual accuracy or requested language fidelity.
+
+These are proposed pilot thresholds, to be confirmed before collecting comparison results. Report paired sample size, coverage and limitations. Treat the results as directional. Review latency and provider usage against a pre-agreed budget before rollout. Approve each expansion on its own evidence. See [roadmap](../project/IMPLEMENTATION_ROADMAP.md#evidence-backed-creation-pilot) and [task catalog](../project/ENGINEERING_TASKS.md#e17--evidence-backed-creation-pilot).
+
+## 21. Instagram Reels publishing Phase 1 (P1)
+
+This is Phase 1 of the publishing workstream, an additive release after the original MVP. Creators can move from an approved script to an existing video export and publish a Reel without manually transferring the MP4 or caption.
+
+- **Eligible journey.** Create and preview the 30–60 second vertical video. Render it, connect one Instagram Creator or Business account, and confirm the exact video, destination handle and editable post caption. Expose supported feed placement during confirmation. Return to the same export after connection. Show progress, recoverable failures and the confirmed Reel receipt with its link once available.
+- **Creator control.** Exporting, connecting an account and opening a preview never publish by themselves. Only explicit confirmation can start publication. Keep Download MP4 and Copy caption as manual options. Keep video captions separate from the Instagram post caption.
+- **Scope.** One account, one Reel per confirmation and immediate publishing. Scheduling, other destinations, personal accounts, Instagram music, custom cover upload, editing published posts and analytics are later scope. Use existing production-eligible narration paths.
+- **Rollout.** Verify with a team-managed professional account first. Require Meta Advanced Access before enabling accounts the team does not manage. Existing video release gates still apply. Measure completion, time saved versus manual upload, time from a ready export to a confirmed Reel, and unintended or duplicate posts.
+
+See the [Phase 1 specification](../engineering/INSTAGRAM_REELS_PHASE1.md) and [implementation tasks](../project/TASK.md#instagram-reels-publishing-phase-1).

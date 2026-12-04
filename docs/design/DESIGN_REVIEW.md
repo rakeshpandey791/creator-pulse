@@ -1,7 +1,7 @@
 # CreatorPulse Design Review
 
 **Status:** Generated drafts awaiting user review  
-**Screens approved:** None
+**Screens approved:** Six video-flow drafts only, explicitly approved by the owner on 2026-11-14; historical MVP approvals remain as recorded below.
 
 ## 1. Review checklist
 
@@ -55,6 +55,8 @@ All requested core screens have been generated in Google Stitch. No screen is co
 
 ## 4. Approval record
 
+Video-flow approval (2026-11-14): the owner answered “Approve the six video-flow drafts” for Voice → Preview/caption edits → Export/download, desktop and mobile. Exact screen IDs are in `SCREEN_INVENTORY.md`. This is product design approval, not implementation acceptance, browser testing or pixel QA. VID-01 evidence is in `../engineering/VID-01.md`. The general MVP review matrix below is unchanged.
+
 | Review area              | Status  | Reviewer | Date | Notes |
 | ------------------------ | ------- | -------- | ---- | ----- |
 | Layout                   | Pending | —        | —    | —     |
@@ -65,3 +67,23 @@ All requested core screens have been generated in Google Stitch. No screen is co
 | User journeys            | Pending | —        | —    | —     |
 | Responsive behavior      | Pending | —        | —    | —     |
 | Complete design approval | Pending | —        | —    | —     |
+
+## RAG-04 source review
+
+Developer QA on 2026-12-01 used Chrome on desktop and with a mobile viewport. The Explore-to-editor fixture covered source details, a missing link, an edited claim, Escape and focus return, unchanged scroll position, saving and reloading, copying and the video-script request. The failure fixture covered writing and saving an editable draft when checked sources were unavailable. The dialog passed its scoped accessibility scan, and the desktop and mobile screenshots were visually checked. Independent design and device review are pending.
+
+Run the browser fixtures with `RAG04_CHROME=1 npx playwright test tests/e2e/rag04.spec.ts`. The component fixtures also exercise invalid revision hashes, duplicate passages and rejected citation URLs.
+
+## VID-08 review request — 2026-11-15
+
+New Choose voice and Storyboard preview drafts for desktop/mobile plus a 30-second silent actual renderer sample are proposed in [VID-08.md](../engineering/VID-08.md). Review relevance of phone/notebook/sequence illustrations, motion pacing, Hindi caption readability and My voice/AI voice clarity. Product approval and browser/device/interactive QA remain pending. The sample uses authored timings, not ElevenLabs audio or verified speech synchronization. No production behavior changed.
+
+VID-08 follow-up (2026-11-15): owner approved the rendered motion sample and requested VID-09. Motion-direction approval is recorded; new Stitch-screen detail approval and browser/device visual QA remain separate. VID-09 only adds planning/timing behavior and existing-panel busy feedback.
+
+VID-10 developer implementation (2026-11-15): approved motion sample direction implemented through the shared v2 motion renderer/preview. Contact sheet and decoded-frame checks cover registry relevance, distinct food/wallet objects and native text; they do not constitute browser/device QA or independent product quality approval. A secondary explicit upgrade action reuses the existing editor panel. New-screen detail review remains separate; see [VID-10.md](../engineering/VID-10.md).
+
+## Instagram sharing refinement, 2026-12-04
+
+The export screen now presents Instagram sharing in a compact bordered card with 14px supporting text and a concise manual-sharing notice. The optional caption editor includes a prompt and character guidance. Its footer reveals Copy caption when text is available. The publish action follows the caption editor, before the final review. Existing destination confirmation and saved status remain part of the card.
+
+Developer QA passed four desktop/mobile Google Chrome journeys and ten component regressions. Scoped accessibility, keyboard cancellation, caption copying, saved receipt recovery and responsive overflow checks passed. Desktop and mobile card screenshots were visually reviewed. Final owner review of the visual refinement remains pending.

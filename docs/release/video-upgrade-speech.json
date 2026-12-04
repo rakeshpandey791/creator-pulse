@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "candidateHash": "",
+  "cases": [
+    {
+      "source": "creator",
+      "seconds": 30,
+      "evidencePath": null,
+      "evidenceSha256": null
+    },
+    {
+      "source": "creator",
+      "seconds": 45,
+      "evidencePath": null,
+      "evidenceSha256": null
+    },
+    {
+      "source": "creator",
+      "seconds": 60,
+      "evidencePath": null,
+      "evidenceSha256": null
+    },
+    {
+      "source": "ai",
+      "seconds": 30,
+      "evidencePath": null,
+      "evidenceSha256": null
+    },
+    {
+      "source": "ai",
+      "seconds": 45,
+      "evidencePath": null,
+      "evidenceSha256": null
+    },
+    {
+      "source": "ai",
+      "seconds": 60,
+      "evidencePath": null,
+      "evidenceSha256": null
+    }
+  ]
+}

@@ -6,6 +6,7 @@ export const LANGUAGE_CODES = [
   "bgc",
   "te",
   "kn",
+  "en",
 ] as const;
 
 export type LanguageCode = (typeof LANGUAGE_CODES)[number];
@@ -108,6 +109,17 @@ export const LANGUAGE_CATALOG: readonly LanguageMetadata[] = [
     supportsControlledCodeSwitching: false,
     promptGuidance:
       "Write natural Kannada in Kannada script with clear spoken phrasing and no silent English fallback.",
+  },
+  {
+    id: "6f4e5c8b-3f7b-4f2a-9b31-000000000008",
+    code: "en",
+    name: "English",
+    nativeName: "English",
+    dialect: "English",
+    script: "Latin",
+    aliases: ["eng", "en-in", "en-gb", "en-us"],
+    supportsControlledCodeSwitching: false,
+    promptGuidance: "Write natural spoken English with short, clear sentences.",
   },
 ] as const;
 
@@ -216,6 +228,22 @@ export function detectLanguage(
     else if (haryanviMarkers.some((marker) => text.includes(marker)))
       language = "bgc";
     else language = "hi";
+    confidence = "medium";
+  } else if (
+    scripts.includes("Latin") &&
+    [
+      "the",
+      "and",
+      "you",
+      "your",
+      "this",
+      "with",
+      "from",
+      "when",
+      "then",
+    ].filter((word) => words.has(word)).length >= 2
+  ) {
+    language = "en";
     confidence = "medium";
   }
   const expected = expectedLanguage

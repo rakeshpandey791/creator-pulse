@@ -48,6 +48,60 @@ async function flushQueue() {
 }
 
 describe("AI-03 generation operations", () => {
+  it("recovers an unclaimed queued job when the worker is unavailable", async () => {
+    const { store } = setup();
+    let now = new Date("2026-01-01T00:00:00Z");
+    const jobs: Array<{ operationId: string }> = [];
+    const service = new GenerationService(
+      store,
+      {
+        enqueue: async (job) => {
+          jobs.push(job);
+        },
+      },
+      new InMemoryGenerationProvider(),
+      () => now,
+    );
+    const operation = await service.start(
+      "creator-1",
+      "idea-1",
+      input,
+      "worker-missing",
+    );
+    now = new Date(now.getTime() + 30_001);
+    await Promise.all([
+      service.getStatus("creator-1", operation.operationId),
+      service.getStatus("creator-1", operation.operationId),
+    ]);
+    await flushQueue();
+    expect(
+      (await service.getStatus("creator-1", operation.operationId)).status,
+    ).toBe("succeeded");
+    await service.process(jobs[0]);
+    expect(store.assets.size).toBe(5);
+    expect(store.balances.get("creator-1")).toBe(10 - GENERATION_CREDIT_COST);
+  });
+
+  it("does not cancel or refund a job already claimed by a worker", async () => {
+    const { store } = setup();
+    const service = new GenerationService(
+      store,
+      { enqueue: async () => undefined },
+      new InMemoryGenerationProvider(),
+    );
+    const operation = await service.start(
+      "creator-1",
+      "idea-1",
+      input,
+      "claim-before-cancel",
+    );
+    const saved = await store.findOperation("creator-1", operation.operationId);
+    expect(await store.claimOperation(saved!, new Date())).toBe(true);
+    expect(
+      (await service.cancel("creator-1", operation.operationId)).status,
+    ).toBe("running");
+    expect(store.balances.get("creator-1")).toBe(10 - GENERATION_CREDIT_COST);
+  });
   it("sends the output schema, duration and tone to the script provider", async () => {
     let sent: GenerationRequest | undefined;
     const delegate = new InMemoryGenerationProvider();
@@ -70,6 +124,11 @@ describe("AI-03 generation operations", () => {
     ).toBe("succeeded");
     expect(sent?.prompt).toContain("Required JSON fields:");
     expect(sent?.prompt).toContain("Target duration: 45 seconds");
+    expect(sent?.prompt).toContain(
+      "natural conversational Hindi in Devanagari",
+    );
+    expect(sent?.prompt).toContain("one familiar situation");
+    expect(sent?.prompt).toContain("one worked example");
     expect(sent?.prompt).toContain("Tone: conversational");
     expect(sent?.prompt).toContain('platform exactly "youtube_shorts"');
   });
@@ -122,7 +181,7 @@ describe("AI-03 generation operations", () => {
     expect(status.error).toMatchObject({
       code: "malformed_output",
       message:
-        "The writing service couldn’t finish this draft. Please try again.",
+        "The writing service returned an incomplete draft. Please try again.",
     });
     expect(status.error.message).not.toContain("raw provider output");
     expect(store.balances.get("creator-1")).toBe(10);

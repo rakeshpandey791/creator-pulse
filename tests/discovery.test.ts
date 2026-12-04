@@ -6,6 +6,7 @@ import {
   DiscoveryService,
   encodeRecommendationCursor,
   InMemoryDiscoveryStore,
+  MongoDiscoveryStore,
   recommendationCursorFilter,
 } from "../apps/api/src/discovery/discovery.service.js";
 import type { RecommendationRecord } from "../apps/api/src/discovery/recommendations.service.js";
@@ -149,6 +150,112 @@ function setupWithGeminiGeneration(
 }
 
 describe("DISC-01 discovery APIs", () => {
+  it("uses the persisted Mongo topic identity when saving a generated idea", async () => {
+    const topic = {
+      _id: "new-topic",
+      canonicalKey: "fitness",
+      canonicalTitle: "Fitness",
+      languageIds: [languageHindi],
+      nicheIds: [nicheFitness],
+      aliases: [],
+      searchText: "fitness",
+      createdAt: now,
+      updatedAt: now,
+    };
+    let persistedIdea: ContentIdea | undefined;
+    const db = {
+      collection: (name: string) =>
+        name === "content_topics"
+          ? {
+              findOneAndUpdate: async () => ({
+                ...topic,
+                _id: "existing-topic",
+              }),
+            }
+          : {
+              updateOne: async (
+                _filter: unknown,
+                update: { $setOnInsert: ContentIdea },
+              ) => {
+                persistedIdea = update.$setOnInsert;
+              },
+              findOne: async () => persistedIdea,
+            },
+    };
+    const store = new MongoDiscoveryStore(
+      db as unknown as ConstructorParameters<typeof MongoDiscoveryStore>[0],
+    );
+    const idea = await store.saveGeneratedIdea(
+      makeIdea("generated", { topicId: topic._id }),
+      topic,
+    );
+    expect(idea.topicId).toBe("existing-topic");
+    expect(persistedIdea?.topicId).toBe("existing-topic");
+  });
+
+  it.each([undefined, "fitness"])(
+    "generates and persists five ideas without seeds for query %s",
+    async (query) => {
+      let calls = 0;
+      const { store, profiles, service } = setupWithGeminiGeneration(
+        async (input) => {
+          calls++;
+          expect(input.referenceIdeas).toEqual([]);
+          expect(input.query).toBe(query);
+          expect(input.languageId).toBe(languageHindi);
+          return {
+            ideas: Array.from({ length: 5 }, (_, i) => ({
+              title: `Fitness habit ${i}`,
+              summary: "A practical fitness habit",
+              audienceAngle: "Beginners",
+              recommendedAction: "Try this",
+            })),
+            telemetry: {
+              provider: "groq",
+              model: "test",
+              outcome: "success",
+              durationMs: 1,
+            },
+          };
+        },
+        "groq",
+      );
+      await profiles.replace("creator-a", profileInput);
+      expect(store.ideas.size).toBe(0);
+      const result = await service.search({ query, limit: 20 }, "creator-a");
+      expect(calls).toBe(1);
+      expect(result.items).toHaveLength(5);
+      for (const item of result.items) {
+        expect(item.origin).toBe("generated_variant");
+        const detail = await service.detail(item.id);
+        expect(store.generatedTopics.get(detail.topicId)?.canonicalTitle).toBe(
+          item.title,
+        );
+        expect(detail.languageId).toBe(languageHindi);
+        expect(detail.coverage.missingEvidence).toBe(true);
+      }
+    },
+  );
+
+  it("reports unavailable AI on an empty store instead of claiming there are no matches", async () => {
+    const { profiles, service } = setupWithGeminiGeneration(async () => {
+      throw new Error("both providers unavailable");
+    }, "groq");
+    await profiles.replace("creator-a", profileInput);
+    await expect(
+      service.search({ query: "fitness", limit: 20 }, "creator-a"),
+    ).rejects.toMatchObject({ status: 503 });
+  });
+
+  it("requests missing creator preferences rather than silently skipping the provider", async () => {
+    const { service } = setupWithGeminiGeneration(async () => {
+      throw new Error("must not call without context");
+    }, "groq");
+    await expect(
+      service.search({ query: "fitness", limit: 20 }, "creator-a"),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
   it("materializes a personalized daily feed and keeps it scoped to the creator", async () => {
     const { store, profiles, service } = setup();
     await profiles.replace("creator-a", profileInput);
@@ -221,14 +328,14 @@ describe("DISC-01 discovery APIs", () => {
       reason: "Closer to this idea for this search.",
     });
     expect(result.items[0]?.reason).not.toContain("7f4e5c8b");
-    expect(result.nextCursor).toBeTruthy();
+    expect(result.nextCursor).toBeNull();
   });
 
   it("falls back to deterministic database search when Gemini is unavailable", async () => {
     const { store, service } = setupWithGeminiRanking(async () => {
       throw new Error("provider unavailable");
     });
-    store.ideas.set("idea-1", makeIdea("idea-1", { title: "Morning routine" }));
+    store.ideas.set("idea-1", makeIdea("idea-1", { title: "Morning workout" }));
     store.ideas.set("idea-2", makeIdea("idea-2", { title: "Evening routine" }));
 
     const result = await service.search({
@@ -237,6 +344,45 @@ describe("DISC-01 discovery APIs", () => {
     });
 
     expect(result.items.map((item) => item.id)).toEqual(["idea-1"]);
+  });
+
+  it("keeps unrelated profile context and stored ideas out of an explicit search", async () => {
+    const { profiles, service, store } = setupWithGeminiGeneration(async (request) => {
+      expect(request.query).toBe("binary search in DSA");
+      expect(request.creatorContext).toBeUndefined();
+      expect(request.referenceIdeas).toEqual([]);
+      throw new Error("AI unavailable");
+    }, "groq");
+    await profiles.replace("creator-a", profileInput);
+    for (const [id, title] of [
+      ["calendar", "Calendar audit in two minutes"],
+      ["linear", "Linear search in DSA"],
+      ["binary-1", "Binary search in DSA"],
+      ["binary-2", "Fixing binary search bugs in DSA"],
+    ]) {
+      store.ideas.set(id, makeIdea(id, { title }));
+    }
+
+    const first = await service.search(
+      { query: "binary search in DSA", limit: 1 },
+      "creator-a",
+    );
+    expect(first.items.map(({ id }) => id)).toEqual(["binary-1"]);
+    expect(first.nextCursor).toBeTruthy();
+    const second = await service.search(
+      { query: "binary search in DSA", limit: 1, cursor: first.nextCursor! },
+      "creator-a",
+    );
+    expect(second.items.map(({ id }) => id)).toEqual(["binary-2"]);
+  });
+
+  it("does not confuse whole Hindi terms or programming language names with substrings", async () => {
+    const { service, store } = setup();
+    store.ideas.set("cpp", makeIdea("cpp", { title: "C++ में बाइनरी सर्च" }));
+    store.ideas.set("csharp", makeIdea("csharp", { title: "C# में बाइनरी सर्च" }));
+    store.ideas.set("other", makeIdea("other", { title: "बाइनरी संख्या" }));
+    const result = await service.search({ query: "C++ में बाइनरी सर्च", limit: 20 });
+    expect(result.items.map(({ id }) => id)).toEqual(["cpp"]);
   });
 
   it.each(["groq", "gemini"])(

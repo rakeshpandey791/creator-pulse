@@ -1,3 +1,8 @@
+import type {
+  PilotDraftGrounding,
+  PilotEvidenceBundle,
+} from "@creator-pulse/contracts";
+
 export type AuthUser = { id: string; email: string; displayName?: string };
 export type AuthResponse = {
   accessToken: string;
@@ -134,6 +139,7 @@ export type DiscoveryScore = {
 
 export type IdeaCard = {
   id: string;
+  origin?: string;
   title: string;
   summary: string;
   languageId: string;
@@ -164,6 +170,7 @@ export type DiscoveryFeed = {
 export type IdeaDetail = IdeaCard & {
   topicId: string;
   origin: string;
+  pilotEvidence?: PilotEvidenceBundle;
   audienceAngle?: string;
   recommendedAction?: string;
   evidence: Array<{
@@ -281,6 +288,7 @@ export type GenerationOperation = {
     sourceRefs: string[];
     uncertainty: "none" | "limited" | "unavailable";
   };
+  pilotGrounding?: PilotDraftGrounding;
   provider?: string;
   model?: string;
   resultAssetIds?: string[];
@@ -325,7 +333,8 @@ async function request<T>(
   allowRefresh = true,
 ): Promise<T> {
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
+  if (!(init.body instanceof FormData))
+    headers.set("Content-Type", "application/json");
   const response = await fetch(`${API_URL}${path}`, {
     ...init,
     headers,
@@ -361,6 +370,43 @@ async function request<T>(
   }
   return response.json() as Promise<T>;
 }
+
+/** Authenticated media fetch shares refresh handling with JSON requests. */
+export async function requestMedia(
+  path: string,
+  accessToken: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  let response = await fetch(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal,
+  });
+  if (response.status === 401 && getRefreshToken()) {
+    let next: string;
+    try {
+      next = await refreshAccessToken();
+    } catch {
+      clearAuth();
+      throw new ApiError(401, "Your session expired. Please sign in again.");
+    }
+    response = await fetch(`${API_URL}${path}`, {
+      headers: { Authorization: `Bearer ${next}` },
+      signal,
+    });
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new ApiError(
+      response.status,
+      typeof body.message === "string"
+        ? body.message
+        : "This file could not be loaded.",
+    );
+  }
+  return response.blob();
+}
+
+export { request as apiRequest };
 
 function hasAuthorization(headers?: HeadersInit) {
   if (!headers) return false;
@@ -590,6 +636,11 @@ export const discoveryApi = {
 };
 
 export const generationApi = {
+  latest: (accessToken: string, ideaId: string) =>
+    request<{ operation: GenerationOperation | null }>(
+      `/ideas/${encodeURIComponent(ideaId)}/generations/latest`,
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    ).then((result) => result.operation),
   start: (
     accessToken: string,
     ideaId: string,

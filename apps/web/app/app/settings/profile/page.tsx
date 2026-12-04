@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { InstagramConnection } from "../../../../components/instagram-connection";
 import { useRouter } from "next/navigation";
 import {
   ApiError,
@@ -277,6 +278,7 @@ export default function ProfileSettingsPage() {
       {draft && (
         <div className="settings-layout">
           <div className="settings-main-column">
+            <InstagramConnection />
             <Panel as="section" className="settings-panel">
               <div className="settings-panel-heading">
                 <div>

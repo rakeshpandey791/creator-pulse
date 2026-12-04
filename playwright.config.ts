@@ -13,7 +13,7 @@ export default defineConfig({
   },
   webServer: {
     command:
-      "WEB_PORT=3100 npm run dev --workspace @creator-pulse/web -- -H 127.0.0.1",
+      "CREATORPULSE_PLAYWRIGHT=1 WEB_PORT=3100 npm run dev --workspace @creator-pulse/web -- -H 127.0.0.1",
     url: "http://127.0.0.1:3100",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

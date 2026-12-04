@@ -46,6 +46,7 @@ const languages = [
   ],
   ["6f4e5c8b-3f7b-4f2a-9b31-000000000006", "te", "Telugu", "Telugu", false],
   ["6f4e5c8b-3f7b-4f2a-9b31-000000000007", "kn", "Kannada", "Kannada", false],
+  ["6f4e5c8b-3f7b-4f2a-9b31-000000000008", "en", "English", "Latin", false],
 ].map(([id, code, name, script, supportsHinglish], sortOrder) => ({
   _id: id,
   code,

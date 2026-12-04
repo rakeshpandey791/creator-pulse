@@ -102,9 +102,20 @@ Explore → enter topic → choose optional niche/platform/language filters → 
 
 Empty behavior: explain that no strong trend signal was found, then offer related topics or a broader search rather than a dead end.
 
+### 4.1 Evidence-backed creation pilot
+
+1. Enter a real topic in Explore, select an idea and open the Script workspace. Keep the topic and creator brief visible throughout. In the later Explore pilot, show the proposed filming angle, source date and actual geographic coverage on the result before opening it.
+2. Generate at the disclosed cost. The Source review section below the editor pairs the cited passages with their source controls. Open the reviewed summary, publisher, date, geographic coverage and original link in a mobile bottom drawer or a desktop side panel. Closing it returns focus to the control and preserves the draft and scroll position.
+3. Review unresolved claims under “Check before recording.” These notes stay separate from the draft, clipboard and video script. Edited or removed claim paragraphs show “Needs recheck” and offer the original source for comparison. Restoring a verbatim, uniquely matching paragraph restores its checked status. If source checking fails before the first draft, retry generation or choose “Write my own draft.” If a draft already exists, it remains available while you retry.
+4. Copy or move the creator-reviewed content into the existing video flow. For the later regional-language pilot, use the creator’s chosen language and script, with reviewed examples selected behind the scenes.
+
+Review the existing screens on phone and desktop for source access, keyboard/focus behavior, link recovery, edit preservation and clarity about what was actually used. See [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1).
+
 ## 5. Library flow
 
 Library → filter by saved/planned/scripted/published/dismissed → open idea → view evidence/assets → update status or generate another asset.
+
+Video Library shows the download deadline for available exports and the separate deadline for the current recording. If an export remains after its recording expires, creators can still download it; a new recording is needed to create another export. Expired exports remain visible with an expired status.
 
 MVP “published” is a manual status; the UI must not imply that CreatorPulse published the video.
 
@@ -132,3 +143,15 @@ flowchart TD
 - Desktop supports side-by-side idea/evidence and score/action panels.
 - Script editing remains full-width on mobile; score/evidence becomes a collapsible drawer.
 - Filters become a bottom sheet on mobile and inline chips on desktop.
+
+## 9. Instagram Reels publishing Phase 1
+
+Ready export or Library → Publish to Instagram → connect or reconnect if needed → return to exact export → verify account, video, caption and placement → explicitly confirm → see processing status → open the published Reel when its link is available.
+
+In Library, **Instagram sharing** opens the latest completed export. **Earlier exports** reopens an older export and its saved publication status. The review shows the exact exported MP4, account handle, editable Instagram post caption, and optional profile-feed placement. **Cancel review** returns to sharing without submitting. **Publish Reel** confirms the displayed details.
+
+If Instagram is unavailable or ineligible, preserve the draft and offer MP4 download and caption copy. For a publish with unknown outcome, show “Checking Instagram” and guide the creator to check their account before uploading again. Review the connect return, final confirmation, pending, reconnect, expired export, published and fallback states on mobile and desktop. See [Phase 1 design](../engineering/INSTAGRAM_REELS_PHASE1.md).
+
+### Instagram caption preparation, 2026-12-04
+
+The export screen groups the manual-sharing notice and optional post caption inside the Instagram sharing card. An empty caption shows a prompt and length guidance. Entering text reveals Copy caption, and copying shows confirmation in place. When direct publishing is available, Publish to Instagram follows the caption editor and leads to the account, video and placement review.

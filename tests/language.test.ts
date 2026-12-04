@@ -4,12 +4,14 @@ import {
   buildLanguagePromptContext,
   detectLanguage,
   normalizeLanguageId,
+  narrationCapability,
+  narrationLanguage,
   resolveLanguageSelection,
 } from "@creator-pulse/contracts";
 
 describe("LANG-01 language contract", () => {
   it("defines metadata for every launch language", () => {
-    expect(LANGUAGE_CATALOG).toHaveLength(7);
+    expect(LANGUAGE_CATALOG).toHaveLength(8);
     expect(LANGUAGE_CATALOG.map((language) => language.code)).toEqual([
       "hi",
       "hinglish",
@@ -18,6 +20,7 @@ describe("LANG-01 language contract", () => {
       "bgc",
       "te",
       "kn",
+      "en",
     ]);
     for (const language of LANGUAGE_CATALOG) {
       expect(language.id).toMatch(/^6f4e5c8b-3f7b-4f2a-9b31-/);
@@ -31,7 +34,15 @@ describe("LANG-01 language contract", () => {
     expect(normalizeLanguageId("6f4e5c8b-3f7b-4f2a-9b31-000000000007")).toBe(
       "kn",
     );
-    expect(() => normalizeLanguageId("en")).toThrow("Unsupported language: en");
+    expect(normalizeLanguageId("en-IN")).toBe("en");
+    expect(() => normalizeLanguageId("fr")).toThrow("Unsupported language: fr");
+  });
+
+  it("carries the English catalog ID into the automatic narration pipeline", () => {
+    const englishId = "6f4e5c8b-3f7b-4f2a-9b31-000000000008";
+    expect(normalizeLanguageId(englishId)).toBe("en");
+    expect(narrationLanguage(englishId)).toBe("en");
+    expect(narrationCapability(englishId).mode).toBe("automatic_review");
   });
 
   it("gives an explicit request precedence over profile languages", () => {
@@ -56,6 +67,11 @@ describe("LANG-01 language contract", () => {
     ["bgc", "राम राम, के हाल सै?", "Devanagari"],
     ["te", "మీరు ఎలా ఉన్నారు?", "Telugu"],
     ["kn", "ನೀವು ಹೇಗಿದ್ದೀರಿ?", "Kannada"],
+    [
+      "en",
+      "Start with one clear example and show your audience how it works.",
+      "Latin",
+    ],
   ])("detects %s", (expected, text, script) => {
     const result = detectLanguage(text, expected);
     expect(result.language).toBe(expected);

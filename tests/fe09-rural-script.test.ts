@@ -51,6 +51,9 @@ describe("FE-09 rural-first script journey", () => {
 
   it("uses plain-language generation phases", () => {
     expect(generationPhaseLabel("finding_angle")).toBe("Finding the angle");
+    expect(generationPhaseLabel("finding_angle", "queued")).toBe(
+      "Waiting to start your script",
+    );
     expect(generationPhaseLabel("writing_script")).toBe("Writing your words");
     expect(generationPhaseLabel("checking_script")).toBe("Checking the script");
   });

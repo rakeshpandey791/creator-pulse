@@ -4,6 +4,7 @@ import { isAbsolute, join, relative, sep } from "node:path";
 
 const root = process.cwd();
 const excludedDirectories = new Set([
+  ".ci-artifacts",
   ".git",
   ".next",
   "coverage",
@@ -45,7 +46,7 @@ function trackedFiles() {
 }
 
 const forbidden =
-  /(AIza[\w-]{20,}|sk-[\w-]{20,}|gsk_[\w-]{20,}|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----)/;
+  /(AIza[\w-]{20,}|sk[-_][\w-]{20,}|gsk_[\w-]{20,}|-----BEGIN (?:RSA |EC )?PRIVATE KEY-----)/;
 const extraFiles = (process.env.SECRET_CHECK_INCLUDE ?? "")
   .split(sep)
   .filter(Boolean);

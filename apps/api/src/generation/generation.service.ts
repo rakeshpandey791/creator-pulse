@@ -10,12 +10,21 @@ import {
   type GroundedAngleProvider,
   type GroundedAngleRequest,
   type GenerationRequest,
+  type PilotDraftGrounding,
+  type PilotEvidenceBundle,
   type ProviderTelemetry,
   type TextGenerationProvider,
 } from "@creator-pulse/contracts";
 import { randomUUID } from "node:crypto";
+import { AiRoutingError, shortFormGuidance } from "@creator-pulse/ai";
 import { apiLogger, apiMetrics } from "../observability/observability.js";
 import { requestId } from "../observability/request-context.js";
+import type { PilotEvidenceService } from "../research/pilot-evidence.service.js";
+import {
+  buildCheckedPilotDraft,
+  eligiblePilotSources,
+  type PilotDraftProvider,
+} from "./pilot-draft.js";
 import {
   InMemoryCreditLedgerService,
   InsufficientCreditsError,
@@ -24,7 +33,7 @@ import {
 
 export { InsufficientCreditsError } from "../commercial/credit-ledger.service.js";
 
-export const GENERATION_PROMPT_VERSION = "ai-03-v1";
+export const GENERATION_PROMPT_VERSION = "ai-03-v2";
 export const GENERATION_CREDIT_COST = 3;
 export type GenerationPhase =
   "finding_angle" | "writing_script" | "checking_script";
@@ -78,6 +87,7 @@ export type GenerationOperation = {
   failureMessage?: string;
   phase: GenerationPhase;
   groundedAngle?: GroundedAngle;
+  pilotGrounding?: PilotDraftGrounding;
   usage?: ProviderTelemetry;
   resultAssetIds: string[];
   request: GenerationInput;
@@ -102,6 +112,10 @@ export type GenerationAsset = {
 export type GenerationJob = { operationId: string; requestId?: string };
 
 export interface GenerationStore {
+  findLatestSucceededOperation(
+    creatorId: string,
+    ideaId: string,
+  ): Promise<GenerationOperation | null>;
   findIdea(creatorId: string, ideaId: string): Promise<GenerationIdea | null>;
   listEvidence(ideaId: string): Promise<GenerationEvidence[]>;
   findOperationByIdempotency(
@@ -113,6 +127,15 @@ export interface GenerationStore {
     operationId: string,
   ): Promise<GenerationOperation | null>;
   createOperation(operation: GenerationOperation): Promise<GenerationOperation>;
+  claimOperation(
+    operation: GenerationOperation,
+    startedAt: Date,
+  ): Promise<boolean>;
+  cancelQueuedOperation(
+    creatorId: string,
+    operationId: string,
+    completedAt: Date,
+  ): Promise<boolean>;
   updateOperation(
     operationId: string,
     update: Partial<GenerationOperation>,
@@ -147,13 +170,19 @@ const defaultCreditPolicy: GenerationCreditPolicy = {
 };
 
 export class GenerationService {
+  private recoveringQueuedOperation = false;
   constructor(
     private readonly store: GenerationStore,
     private readonly queue: GenerationQueue,
-    private readonly provider: TextGenerationProvider,
+    private readonly provider: TextGenerationProvider &
+      Partial<PilotDraftProvider>,
     private readonly now: () => Date = () => new Date(),
     private readonly creditPolicy: GenerationCreditPolicy = defaultCreditPolicy,
     private readonly angleProvider?: GroundedAngleProvider,
+    private readonly pilotEvidence?: Pick<
+      PilotEvidenceService,
+      "forIdea"
+    > | null,
   ) {}
 
   async start(
@@ -238,6 +267,23 @@ export class GenerationService {
   async getStatus(creatorId: string, operationId: string) {
     const operation = await this.store.findOperation(creatorId, operationId);
     if (!operation) throw new NotFoundException("Operation not found");
+    // A worker may be stopped while Redis remains available. The API already
+    // executes generation on behalf of workers; after a bounded wait, let one
+    // local recovery compete for the same atomic claim.
+    if (
+      operation.status === "queued" &&
+      !this.recoveringQueuedOperation &&
+      this.now().getTime() - operation.requestedAt.getTime() >= 30_000
+    ) {
+      this.recoveringQueuedOperation = true;
+      void this.process({ operationId })
+        .catch(() => {
+          apiLogger.error("generation.recovery.failed", { operationId });
+        })
+        .finally(() => {
+          this.recoveringQueuedOperation = false;
+        });
+    }
     const assets =
       operation.status === "succeeded"
         ? await this.store.listAssets(creatorId, operationId)
@@ -248,14 +294,25 @@ export class GenerationService {
     };
   }
 
+  async latest(creatorId: string, ideaId: string) {
+    const operation = await this.store.findLatestSucceededOperation(
+      creatorId,
+      ideaId,
+    );
+    return operation ? this.getStatus(creatorId, operation._id) : null;
+  }
+
   async cancel(creatorId: string, operationId: string) {
     const operation = await this.store.findOperation(creatorId, operationId);
     if (!operation) throw new NotFoundException("Operation not found");
-    if (operation.status === "queued") {
-      await this.store.updateOperation(operationId, {
-        status: "cancelled",
-        completedAt: this.now(),
-      });
+    if (
+      operation.status === "queued" &&
+      (await this.store.cancelQueuedOperation(
+        creatorId,
+        operationId,
+        this.now(),
+      ))
+    ) {
       await this.store.releaseCredits(creatorId, operationId);
     }
     return this.getStatus(creatorId, operationId);
@@ -269,19 +326,16 @@ export class GenerationService {
       this.now().getTime() - operation.startedAt.getTime() > 5 * 60 * 1000;
     if (!operation || (operation.status !== "queued" && !recoverableRunning))
       return;
+    const startedAt = this.now();
+    if (!(await this.store.claimOperation(operation, startedAt))) return;
     apiMetrics.increment("generation_jobs_total", { state: "started" });
     apiLogger.info("generation.job.started", {
       requestId: requestId(),
       operationId: job.operationId,
-      attempt: (operation?.attempts ?? 0) + 1,
-    });
-    const startedAt = this.now();
-    await this.store.updateOperation(operation._id, {
-      status: "running",
-      attempts: operation.attempts + 1,
-      startedAt,
+      attempt: operation.attempts + 1,
     });
     try {
+      if (recoverableRunning) await this.store.deleteAssets(operation._id);
       const idea = await this.store.findIdea(
         operation.creatorId,
         operation.ideaId,
@@ -291,27 +345,21 @@ export class GenerationService {
           "IDEA_NOT_FOUND",
           "Idea is no longer available.",
         );
-      const evidence = await this.store.listEvidence(operation.ideaId);
       await this.store.updateOperation(operation._id, {
         phase: "finding_angle",
       });
-      const groundedAngle = await selectGroundedAngle(
-        this.angleProvider ?? asGroundedAngleProvider(this.provider),
-        idea,
-        evidence,
-        operation.request,
-      );
-      await this.store.updateOperation(operation._id, {
-        phase: "writing_script",
-        groundedAngle: groundedAngle.angle,
-      });
-      const request = buildProviderRequest(
-        operation.request,
-        idea,
-        evidence,
-        groundedAngle.angle,
-      );
-      const result = await this.provider.generate(request);
+      const bundle =
+        operation.languageId === "hi"
+          ? await this.pilotEvidence?.forIdea(
+              operation.creatorId,
+              idea,
+              this.now(),
+            )
+          : undefined;
+      const result =
+        bundle && !bundle.limitations.includes("outside_pilot")
+          ? await this.generatePilot(operation, bundle)
+          : await this.generateStandard(operation, idea);
       apiMetrics.increment("provider_requests_total", {
         provider: result.telemetry.provider,
         outcome: "success",
@@ -366,6 +414,7 @@ export class GenerationService {
         model: result.telemetry.model,
         usage: result.telemetry,
         resultAssetIds: assets.map((asset) => asset._id),
+        ...(result.grounding ? { pilotGrounding: result.grounding } : {}),
         completedAt: this.now(),
       });
       apiMetrics.increment("generation_operations_total", {
@@ -397,9 +446,88 @@ export class GenerationService {
         requestId: requestId(),
         operationId: operation._id,
         code: failure.code,
+        ...(error instanceof AiRoutingError
+          ? {
+              primaryCode: error.primaryCode,
+              fallbackCode: error.fallbackCode,
+              recoveryCode: error.recoveryCode,
+            }
+          : {}),
         durationMs: this.now().getTime() - startedAt.getTime(),
       });
     }
+  }
+
+  private async generateStandard(
+    operation: GenerationOperation,
+    idea: GenerationIdea,
+  ) {
+    const evidence = await this.store.listEvidence(operation.ideaId);
+    const { angle } = await selectGroundedAngle(
+      this.angleProvider ?? asGroundedAngleProvider(this.provider),
+      idea,
+      evidence,
+      operation.request,
+    );
+    await this.store.updateOperation(operation._id, {
+      phase: "writing_script",
+      groundedAngle: angle,
+    });
+    const result = await this.provider.generate(
+      buildProviderRequest(operation.request, idea, evidence, angle),
+    );
+    return { ...result, grounding: undefined };
+  }
+
+  private async generatePilot(
+    operation: GenerationOperation,
+    bundle: PilotEvidenceBundle,
+  ) {
+    const sources = eligiblePilotSources(bundle, this.now());
+    if (bundle.limitations.includes("out_of_scope"))
+      throw new GenerationFailure(
+        "PILOT_EVIDENCE_OUT_OF_SCOPE",
+        "The evidence pilot covers general water-cycle lessons. Choose a general topic to create a checked draft.",
+      );
+    if (!sources.length || !this.provider.proposePilotDraft)
+      throw new GenerationFailure(
+        "PILOT_EVIDENCE_UNAVAILABLE",
+        "Checked sources are unavailable for this draft. You can try again later.",
+      );
+    const angle: GroundedAngle = {
+      angle: `Use ${sources.map(({ title }) => title).join(", ")} to explain the water cycle.`,
+      rationale: "The angle uses the same checked source set as the draft.",
+      sourceRefs: sources.map(({ id }) => id),
+      uncertainty:
+        bundle.coverage === "limited" ||
+        sources.length !== bundle.sources.length
+          ? "limited"
+          : "none",
+    };
+    await this.store.updateOperation(operation._id, {
+      phase: "writing_script",
+      groundedAngle: angle,
+      promptVersion: "ai-03-v1",
+    });
+    const result = await this.provider.proposePilotDraft({
+      angle,
+      sources,
+      durationSeconds: operation.request.durationSeconds,
+      tone: operation.request.tone,
+    });
+    const checked = buildCheckedPilotDraft(
+      result.proposal,
+      sources,
+      bundle,
+      operation.request,
+      `${operation._id}:script`,
+    );
+    if (!checked)
+      throw new GenerationFailure(
+        "PILOT_CLAIMS_UNVERIFIED",
+        "The writing service returned no claims that matched the checked sources. Please try again.",
+      );
+    return { ...checked, telemetry: result.telemetry };
   }
 
   private async findOperationForJob(operationId: string) {
@@ -424,6 +552,9 @@ export class GenerationService {
       ...(operation.groundedAngle
         ? { groundedAngle: operation.groundedAngle }
         : {}),
+      ...(operation.pilotGrounding
+        ? { pilotGrounding: operation.pilotGrounding }
+        : {}),
       ...(operation.provider ? { provider: operation.provider } : {}),
       ...(operation.model ? { model: operation.model } : {}),
       ...(operation.resultAssetIds.length
@@ -433,7 +564,10 @@ export class GenerationService {
         ? {
             error: {
               code: operation.failureCode,
-              message: operation.failureMessage ?? "Generation failed.",
+              message:
+                providerFailureMessage(operation.failureCode) ??
+                operation.failureMessage ??
+                "Generation failed.",
               retryable:
                 operation.status === "failed" &&
                 operation.failureCode !== "CREDITS_INSUFFICIENT",
@@ -463,19 +597,48 @@ export class InMemoryGenerationStore implements GenerationStore {
   readonly balances: Map<string, number>;
   private readonly creditLedger: CreditLedgerService;
 
-  constructor(creditLedger = new InMemoryCreditLedgerService()) {
+  constructor(
+    creditLedger = new InMemoryCreditLedgerService(),
+    private readonly catalogue?: {
+      findIdeaById(id: string): Promise<GenerationIdea | null>;
+      listEvidence(id: string, limit: number): Promise<GenerationEvidence[]>;
+      recordGenerationAssets?(assets: GenerationAsset[]): void;
+      removeGenerationAssets?(generationId: string): void;
+    },
+  ) {
     this.creditLedger = creditLedger;
     this.balances = (creditLedger as InMemoryCreditLedgerService).balances;
   }
 
   async findIdea(creatorId: string, ideaId: string) {
-    const idea = this.ideas.get(ideaId);
+    const idea =
+      this.ideas.get(ideaId) ?? (await this.catalogue?.findIdeaById(ideaId));
     return idea && (!idea.creatorId || idea.creatorId === creatorId)
       ? { ...idea }
       : null;
   }
+  async findLatestSucceededOperation(creatorId: string, ideaId: string) {
+    return (
+      [...this.operations.values()]
+        .filter(
+          (op) =>
+            op.creatorId === creatorId &&
+            op.ideaId === ideaId &&
+            op.status === "succeeded",
+        )
+        .sort(
+          (a, b) =>
+            b.createdAt.getTime() - a.createdAt.getTime() ||
+            b._id.localeCompare(a._id),
+        )[0] ?? null
+    );
+  }
   async listEvidence(ideaId: string) {
-    return [...(this.evidence.get(ideaId) ?? [])];
+    return [
+      ...(this.evidence.get(ideaId) ??
+        (await this.catalogue?.listEvidence(ideaId, 5)) ??
+        []),
+    ];
   }
   async findOperationByIdempotency(creatorId: string, idempotencyKey: string) {
     return (
@@ -502,6 +665,40 @@ export class InMemoryGenerationStore implements GenerationStore {
     this.operations.set(operation._id, { ...operation });
     return { ...operation };
   }
+  async claimOperation(operation: GenerationOperation, startedAt: Date) {
+    const current = this.operations.get(operation._id);
+    if (
+      current?.status !== operation.status ||
+      current.attempts !== operation.attempts
+    )
+      return false;
+    await this.updateOperation(operation._id, {
+      status: "running",
+      startedAt,
+      attempts: operation.attempts + 1,
+    });
+    return true;
+  }
+  async cancelQueuedOperation(
+    creatorId: string,
+    operationId: string,
+    completedAt: Date,
+  ) {
+    const current = this.operations.get(operationId);
+    if (
+      !current ||
+      current.creatorId !== creatorId ||
+      current.status !== "queued"
+    )
+      return false;
+    this.operations.set(operationId, {
+      ...current,
+      status: "cancelled",
+      completedAt,
+      updatedAt: completedAt,
+    });
+    return true;
+  }
   async updateOperation(
     operationId: string,
     update: Partial<GenerationOperation>,
@@ -527,8 +724,10 @@ export class InMemoryGenerationStore implements GenerationStore {
   }
   async insertAssets(assets: GenerationAsset[]) {
     for (const asset of assets) this.assets.set(asset._id, { ...asset });
+    this.catalogue?.recordGenerationAssets?.(assets);
   }
   async deleteAssets(generationId: string) {
+    this.catalogue?.removeGenerationAssets?.(generationId);
     for (const [id, asset] of this.assets)
       if (asset.generationId === generationId) this.assets.delete(id);
   }
@@ -606,6 +805,7 @@ function buildProviderRequest(
       `Prompt version: ${GENERATION_PROMPT_VERSION}. Return JSON only for ${input.language} on ${input.platform}.`,
       "Required JSON fields: language (string), platform (string), hooks (array of three strings), script (string), cta (string), durationSeconds (integer), safetyFlags (array of strings).",
       `Return language exactly ${JSON.stringify(input.language)} and platform exactly ${JSON.stringify(input.platform)}. Target duration: ${input.durationSeconds} seconds. Tone: ${input.tone}. Write a complete spoken script that fits the duration, with a clear opening, useful detail, and closing. Do not invent factual claims.`,
+      shortFormGuidance(input.language, input.durationSeconds),
       `<idea>\n${idea.title}\n${idea.summary}\n</idea>`,
       ...(input.creatorContext
         ? [`<creator-context>\n${input.creatorContext}\n</creator-context>`]
@@ -623,7 +823,7 @@ async function selectGroundedAngle(
   evidence: GenerationEvidence[],
   input: GenerationInput,
 ): Promise<{ angle: GroundedAngle; telemetry?: ProviderTelemetry }> {
-  if (provider) {
+  if (provider && evidence.length) {
     return provider.selectAngle({
       ideaTitle: idea.title,
       ideaSummary: idea.summary,
@@ -641,7 +841,7 @@ async function selectGroundedAngle(
         : `A simple first step for ${idea.title}.`,
       rationale: firstEvidence
         ? "This angle is based on the available source evidence."
-        : "No source evidence was available, so this is a creator-topic draft rather than a local trend claim.",
+        : "No source evidence was available. Use the creator’s topic without claiming a trend.",
       sourceRefs: evidence
         .map((item) => item.sourceTitle)
         .filter((title): title is string => Boolean(title)),
@@ -737,9 +937,8 @@ function safeFailure(error: unknown) {
   if (error instanceof AiProviderError)
     return new GenerationFailure(
       error.code,
-      error.code === "timeout"
-        ? "The writing service took too long to respond. Please try again."
-        : "The writing service couldn’t finish this draft. Please try again.",
+      providerFailureMessage(error.code) ??
+        "The writing service couldn’t finish this draft. Please try again.",
     );
   if (error instanceof GenerationSchemaError)
     return new GenerationFailure(
@@ -755,4 +954,20 @@ function safeFailure(error: unknown) {
     "GENERATION_FAILED",
     "Generation could not be completed. Please try again.",
   );
+}
+
+function providerFailureMessage(code: string): string | undefined {
+  switch (code) {
+    case "quota_exhausted":
+      return "The writing service reached its daily generation limit. Try again later.";
+    case "rate_limited":
+      return "The writing service is receiving too many requests. Wait a moment and try again.";
+    case "unavailable":
+      return "The writing service is temporarily unavailable. Try again in a few minutes.";
+    case "timeout":
+      return "The writing service took too long to respond. Please try again.";
+    case "malformed_output":
+    case "partial_output":
+      return "The writing service returned an incomplete draft. Please try again.";
+  }
 }

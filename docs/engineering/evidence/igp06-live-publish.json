@@ -1,0 +1,44 @@
+{
+  "verifiedOn": "2026-12-04",
+  "account": "creatorpulse_official",
+  "sourceSha256": "6d859a14bd5653b74657d86cf61dab2288e8b1897aae0e2dfb44a91387e27793",
+  "sourceDurationSeconds": 34.164063,
+  "caption": "CreatorPulse test Reel: Binary search finds a target in a sorted list by checking the middle and halving the search range.",
+  "shareToFeed": false,
+  "delivery": {
+    "transport": "localhost.run HTTPS via SSH",
+    "workspaceReturned404": true,
+    "headLengthMatches": true,
+    "byteRangeMatches": true,
+    "fullPublicDownloadVerified": false,
+    "metaFetchRequests": 2,
+    "revokedLinkStatus": 404
+  },
+  "confirmation": {
+    "repeatedRequestReusedSameJob": true,
+    "containerCreateRequests": 1,
+    "firstTerminalContainerStatus": "ERROR",
+    "laterReadOnlyChecks": ["FINISHED", "FINISHED"],
+    "operatorResumedOriginalJobInIsolatedDatabase": true,
+    "publishRequests": 1,
+    "initialRunElapsedMs": 150260,
+    "recoveryElapsedMs": 12294
+  },
+  "receipt": {
+    "permalink": "https://www.instagram.com/reel/DgfyTq1sGOg/",
+    "confirmedAt": "2026-12-03T18:37:34.257Z",
+    "graphConfirmedExactCaption": true,
+    "graphConfirmedAccount": true,
+    "graphConfirmedReel": true,
+    "chromeOpenedReel": true
+  },
+  "playback": {
+    "publishedRenditionSeconds": 0.572125,
+    "chromeVideoDurationSeconds": 0.256,
+    "durationMatches": false,
+    "passed": false,
+    "ownerRequestedKeepTestReelOnline": true
+  },
+  "signedUrlIncluded": false,
+  "credentialsIncluded": false
+}

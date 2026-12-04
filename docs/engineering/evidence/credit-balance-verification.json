@@ -1,0 +1,9 @@
+{
+  "liveMongoTransactions": true,
+  "grantVisibleToGeneration": true,
+  "duplicateGrantNotAppliedTwice": true,
+  "failedGrantRolledBack": true,
+  "ledgerAndHeaderBalance": 69,
+  "fixtureOnlyCleanup": true,
+  "atomicReservationUsesGrantedBalance": true
+}

@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "candidateHash": "220c8137d44a99d030fdaef894afae0cb25636917f566295a7e5f17cda68e937",
+  "reviewedAt": "2026-11-15T17:25:47.528Z",
+  "decision": "no-go",
+  "blockers": [
+    "VID-12: real creator speech at 30s has not been verified (synthetic controls do not count)",
+    "VID-12: real creator speech at 45s has not been verified (synthetic controls do not count)",
+    "VID-12: real creator speech at 60s has not been verified (synthetic controls do not count)",
+    "VID-12: real ai speech at 30s has not been verified (synthetic controls do not count)",
+    "VID-12: real ai speech at 45s has not been verified (synthetic controls do not count)",
+    "VID-12: real ai speech at 60s has not been verified (synthetic controls do not count)",
+    "VID-12: renderedQuality independent review pending",
+    "VID-12: generatedNarration independent review pending",
+    "VID-12: native Hindi and Hinglish pronunciation/caption-sync approval pending",
+    "VID-12: generated narration has no verified commercial license; non-commercial local testing only",
+    "VID-01: independent review/QA approval pending",
+    "VID-02: independent review/QA approval pending",
+    "VID-03: independent review/QA approval pending",
+    "VID-04: independent review/QA approval pending",
+    "VID-05: independent review/QA approval pending",
+    "VID-06: independent review/QA approval pending",
+    "Existing MVP release/security/backup gates are not approved",
+    "Automatic Hindi/Hinglish accuracy is unapproved; manual-only scope needs explicit reviewed acceptance",
+    "product: candidate-bound human/operational evidence pending",
+    "engineering: candidate-bound human/operational evidence pending",
+    "browserDevice: candidate-bound human/operational evidence pending",
+    "regionalCaptions: candidate-bound human/operational evidence pending",
+    "audioVideoSync: candidate-bound human/operational evidence pending",
+    "coordinatedRestore: candidate-bound human/operational evidence pending",
+    "Hindi and genuine Hinglish native-speaker reviews are both required"
+  ],
+  "limits": {
+    "invitedCreators": 10,
+    "successfulExportsPerCreatorUtcMonth": 3,
+    "globalSuccessfulExportsUtcMonth": 100,
+    "workerConcurrency": 1,
+    "pendingJobs": 10,
+    "retentionDays": 7,
+    "storageBytes": 4294967296,
+    "workspaceReservationBytes": 268435456,
+    "minFreeBytes": 536870912
+  },
+  "notes": [
+    "This report does not enable video processing, invite creators, activate billing or waive existing release gates.",
+    "Synthetic tone fixtures check composition/timing bounds, not speech accuracy or semantic caption synchronization."
+  ]
+}

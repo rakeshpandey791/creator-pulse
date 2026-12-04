@@ -1,14 +1,20 @@
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import { buildLanguagePromptContext } from "@creator-pulse/contracts";
 import type {
   IdeaGenerationProvider,
   IdeaRankingProvider,
   IdeaRankingCandidate,
+  PilotEvidenceBundle,
 } from "@creator-pulse/contracts";
 import type { Db, Filter } from "mongodb";
 import type {
   ContentIdea,
+  ContentTopic,
   IdeaEvidence,
   IdeaSourceDocument,
 } from "../research/idea-creation.service.js";
@@ -20,6 +26,9 @@ import {
 } from "./recommendations.service.js";
 import type { CreatorProfile } from "../infrastructure/persistence/repository-ports.js";
 import type { CreatorProfileService } from "../creator/creator-profile.service.js";
+import type { GenerationAsset } from "../generation/generation.service.js";
+import { searchTermPattern, searchTerms } from "./search-terms.js";
+import type { PilotEvidenceService } from "../research/pilot-evidence.service.js";
 
 export type DiscoveryPage<T> = {
   items: T[];
@@ -77,7 +86,10 @@ export type IdeaAssetRecord = {
 
 export type DiscoveryStore = RecommendationStore & {
   listIdeas(input: DiscoveryListInput): Promise<DiscoveryPage<ContentIdea>>;
-  saveGeneratedIdea(idea: ContentIdea): Promise<ContentIdea>;
+  saveGeneratedIdea(
+    idea: ContentIdea,
+    topic?: ContentTopic,
+  ): Promise<ContentIdea>;
   findIdeaById(ideaId: string): Promise<ContentIdea | null>;
   findCurrentScore(ideaId: string): Promise<IdeaScoreSnapshot | null>;
   listEvidence(ideaId: string, limit: number): Promise<IdeaEvidence[]>;
@@ -135,6 +147,7 @@ export type DiscoveryStore = RecommendationStore & {
 
 export type IdeaCard = {
   id: string;
+  origin?: ContentIdea["origin"];
   title: string;
   summary: string;
   languageId: string;
@@ -150,6 +163,7 @@ export type IdeaDetail = IdeaCard & {
   origin: ContentIdea["origin"];
   audienceAngle?: string;
   recommendedAction?: string;
+  pilotEvidence?: PilotEvidenceBundle;
   evidence: Array<{
     id: string;
     sourceDocumentId: string;
@@ -203,6 +217,7 @@ export class DiscoveryService {
     private readonly profiles: CreatorProfileService,
     private readonly ideaRanking?: IdeaRankingProvider,
     private readonly ideaGeneration?: IdeaGenerationProvider,
+    private readonly pilotEvidence?: PilotEvidenceService | null,
   ) {
     this.recommendations = new RecommendationService(store);
   }
@@ -280,13 +295,20 @@ export class DiscoveryService {
     input: DiscoveryListInput,
     creatorId?: string,
   ): Promise<SearchResponse> {
+    input = { ...input, query: input.query?.trim() || undefined };
     if (
       this.ideaGeneration &&
       ["gemini", "groq"].includes(this.ideaGeneration.name)
     )
-      return this.geminiGeneratedSearch(input, creatorId);
+      return input.cursor
+        ? this.storedSearch(input)
+        : this.generatedSearch(input, creatorId);
     if (this.ideaRanking && ["gemini", "groq"].includes(this.ideaRanking.name))
-      return this.geminiSearch(input);
+      return this.rankedSearch(input);
+    return this.storedSearch(input);
+  }
+
+  private async storedSearch(input: DiscoveryListInput): Promise<SearchResponse> {
     const page = await this.store.listIdeas(input);
     return {
       items: await Promise.all(page.items.map((idea) => this.card(idea))),
@@ -295,7 +317,7 @@ export class DiscoveryService {
     };
   }
 
-  private async geminiGeneratedSearch(
+  private async generatedSearch(
     input: DiscoveryListInput,
     creatorId?: string,
   ): Promise<SearchResponse> {
@@ -306,22 +328,27 @@ export class DiscoveryService {
       languageId: input.languageId,
       platformId: input.platformId,
       nicheId: input.nicheId,
-      limit: 100,
+      limit: input.query ? 1 : 12,
     });
     const profile = creatorId ? await this.profiles.get(creatorId) : null;
     const reference = references.items[0];
-    if (!reference)
-      return { items: [], nextCursor: null, query: input.query ?? "" };
+    const languageId =
+      input.languageId ?? profile?.languageIds[0] ?? reference?.languageId;
+    const platformId =
+      input.platformId ?? profile?.platformIds[0] ?? reference?.platformId;
+    const nicheId = input.nicheId ?? profile?.nicheIds[0] ?? reference?.nicheId;
+    if (!languageId || !platformId || !nicheId)
+      throw new BadRequestException(
+        "Choose your language, platform and focus area in Settings before searching for ideas.",
+      );
     try {
       const generated = await ideaGeneration.generateIdeas({
         query: input.query,
-        languageId:
-          input.languageId ?? profile?.languageIds[0] ?? reference.languageId,
-        platformId:
-          input.platformId ?? profile?.platformIds[0] ?? reference.platformId,
-        nicheId: input.nicheId ?? profile?.nicheIds[0] ?? reference.nicheId,
+        languageId,
+        platformId,
+        nicheId,
         count: 5,
-        creatorContext: profile
+        creatorContext: !input.query && profile
           ? [
               profile.audience.description,
               profile.contentStyle,
@@ -330,73 +357,87 @@ export class DiscoveryService {
               .filter(Boolean)
               .join(". ")
           : undefined,
-        referenceIdeas: references.items.slice(0, 12).map(toRankingCandidate),
+        referenceIdeas: input.query
+          ? []
+          : references.items.map(toRankingCandidate),
       });
       const now = new Date();
       const ideas = await Promise.all(
-        generated.ideas.slice(0, 5).map((idea, index) =>
-          this.store.saveGeneratedIdea({
-            _id: stableUuid(
-              `gemini-idea|${input.query ?? "browse"}|${idea.title}|${index}`,
-            ),
-            topicId: reference.topicId,
-            title: idea.title,
-            summary: idea.summary,
-            languageId:
-              input.languageId ??
-              profile?.languageIds[0] ??
-              reference.languageId,
-            platformId:
-              input.platformId ??
-              profile?.platformIds[0] ??
-              reference.platformId,
-            nicheId: input.nicheId ?? profile?.nicheIds[0] ?? reference.nicheId,
-            origin: "generated_variant",
-            audienceAngle: idea.audienceAngle,
-            recommendedAction: idea.recommendedAction,
-            canonicalKey:
-              `gemini:${input.query ?? "browse"}:${idea.title}`.toLowerCase(),
-            searchText:
-              `${idea.title} ${idea.summary} ${idea.audienceAngle}`.toLowerCase(),
-            coverage: {
-              sourceCount: 0,
-              signalCount: 0,
-              staleSourceCount: 0,
-              missingEvidence: true,
-              uncertainty: "unavailable",
-            },
+        generated.ideas.slice(0, 5).map((idea, index) => {
+          const topicKey = `creator-topic:${languageId}:${nicheId}:${idea.title.trim().toLowerCase()}`;
+          const topic: ContentTopic = {
+            _id: stableUuid(topicKey),
+            canonicalKey: topicKey,
+            canonicalTitle: idea.title,
+            languageIds: [languageId],
+            nicheIds: [nicheId],
+            aliases: [],
+            searchText: idea.title.toLowerCase(),
             createdAt: now,
             updatedAt: now,
-          }),
-        ),
+          };
+          return this.store.saveGeneratedIdea(
+            {
+              _id: stableUuid(
+                `ai-idea|${languageId}|${platformId}|${nicheId}|${input.query ?? "browse"}|${idea.title}|${index}`,
+              ),
+              topicId: topic._id,
+              title: idea.title,
+              summary: idea.summary,
+              languageId,
+              platformId,
+              nicheId,
+              origin: "generated_variant",
+              audienceAngle: idea.audienceAngle,
+              recommendedAction: idea.recommendedAction,
+              canonicalKey:
+                `ai:${languageId}:${platformId}:${nicheId}:${input.query ?? "browse"}:${idea.title}`.toLowerCase(),
+              searchText:
+                `${idea.title} ${idea.summary} ${idea.audienceAngle}`.toLowerCase(),
+              coverage: {
+                sourceCount: 0,
+                signalCount: 0,
+                staleSourceCount: 0,
+                missingEvidence: true,
+                uncertainty: "unavailable",
+              },
+              createdAt: now,
+              updatedAt: now,
+            },
+            topic,
+          );
+        }),
       );
       return {
         items: await Promise.all(
           ideas.map(async (idea) => ({
             ...(await this.card(idea)),
-            reason: "Created from your direction and creator context.",
+            reason: input.query
+              ? "AI-generated for your search."
+              : "Created from your direction and creator context.",
           })),
         ),
         nextCursor: null,
         query: input.query ?? "",
       };
     } catch {
-      const fallback = await this.store.listIdeas(input);
-      return {
-        items: await Promise.all(fallback.items.map((idea) => this.card(idea))),
-        nextCursor: fallback.nextCursor,
-        query: input.query ?? "",
-      };
+      const fallback = await this.storedSearch(input);
+      if (!fallback.items.length)
+        throw new ServiceUnavailableException(
+          "We couldn’t create ideas right now. Your search is saved in this page; please try again shortly.",
+        );
+      return fallback;
     }
   }
 
-  private async geminiSearch(
+  private async rankedSearch(
     input: DiscoveryListInput,
   ): Promise<SearchResponse> {
     const ideaRanking = this.ideaRanking;
     if (!ideaRanking)
       throw new BadRequestException("Idea ranking is unavailable");
     const candidatePage = await this.store.listIdeas({
+      query: input.query,
       languageId: input.languageId,
       platformId: input.platformId,
       nicheId: input.nicheId,
@@ -418,14 +459,10 @@ export class DiscoveryService {
       rankedIds = ranked.result.rankedIds;
       reasons = ranked.result.reasons;
     } catch {
-      // Gemini is an enhancement to discovery, not a prerequisite for access
-      // to persisted ideas. Fall back to deterministic database search.
-      const page = await this.store.listIdeas(input);
-      return {
-        items: await Promise.all(page.items.map((idea) => this.card(idea))),
-        nextCursor: page.nextCursor,
-        query: input.query ?? "",
-      };
+      // An offset issued by ranked search cannot be used as a store cursor.
+      if (!input.cursor) return this.storedSearch(input);
+      rankedIds = [];
+      reasons = {};
     }
 
     const byId = new Map(candidatePage.items.map((idea) => [idea._id, idea]));
@@ -456,17 +493,19 @@ export class DiscoveryService {
     };
   }
 
-  async detail(ideaId: string): Promise<IdeaDetail> {
+  async detail(ideaId: string, creatorId?: string): Promise<IdeaDetail> {
     const idea = await this.store.findIdeaById(ideaId);
     if (!idea) throw new NotFoundException("Idea not found");
-    const [card, evidence] = await Promise.all([
+    const [card, evidence, pilotEvidence] = await Promise.all([
       this.card(idea),
       this.store.listEvidence(ideaId, 10),
+      creatorId ? this.pilotEvidence?.forIdea(creatorId, idea) : undefined,
     ]);
     return {
       ...card,
       topicId: idea.topicId,
       origin: idea.origin,
+      ...(pilotEvidence ? { pilotEvidence } : {}),
       ...(idea.audienceAngle ? { audienceAngle: idea.audienceAngle } : {}),
       ...(idea.recommendedAction
         ? { recommendedAction: idea.recommendedAction }
@@ -673,6 +712,7 @@ export class DiscoveryService {
   private async card(idea: ContentIdea): Promise<IdeaCard> {
     return {
       id: idea._id,
+      ...(idea.origin === "generated_variant" && { origin: idea.origin }),
       title: idea.title,
       summary: idea.summary,
       languageId: idea.languageId,
@@ -693,14 +733,18 @@ export class InMemoryDiscoveryStore implements DiscoveryStore {
   readonly savedIdeas = new Map<string, SavedIdeaRecord>();
   readonly statusEvents = new Map<string, IdeaStatusEventRecord[]>();
   readonly assets = new Map<string, IdeaAssetRecord>();
+  recordGenerationAssets(assets: GenerationAsset[]) {
+    for (const asset of assets) this.assets.set(asset._id, { ...asset });
+  }
+  removeGenerationAssets(generationId: string) {
+    for (const [id, asset] of this.assets)
+      if (asset.generationId === generationId) this.assets.delete(id);
+  }
 
   async listIdeas(input: DiscoveryListInput) {
-    const queryTokens = input.query
-      ?.trim()
-      .toLocaleLowerCase("en-US")
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 8);
+    const terms = searchTerms(input.query ?? "").map(
+      (term) => new RegExp(searchTermPattern(term), "iu"),
+    );
     const items = [...this.ideas.values()]
       .filter(
         (idea) => !input.languageId || idea.languageId === input.languageId,
@@ -709,20 +753,18 @@ export class InMemoryDiscoveryStore implements DiscoveryStore {
         (idea) => !input.platformId || idea.platformId === input.platformId,
       )
       .filter((idea) => !input.nicheId || idea.nicheId === input.nicheId)
-      .filter(
-        (idea) =>
-          !queryTokens?.length ||
-          queryTokens.some((token) =>
-            `${idea.title} ${idea.summary} ${idea.searchText}`
-              .toLocaleLowerCase("en-US")
-              .includes(token),
-          ),
+      .filter((idea) =>
+        terms.every((term) =>
+          term.test(`${idea.title} ${idea.summary} ${idea.searchText}`),
+        ),
       )
       .sort((left, right) => left._id.localeCompare(right._id));
     return pageById(items, input.limit, input.cursor);
   }
 
-  async saveGeneratedIdea(idea: ContentIdea) {
+  readonly generatedTopics = new Map<string, ContentTopic>();
+  async saveGeneratedIdea(idea: ContentIdea, topic?: ContentTopic) {
+    if (topic) this.generatedTopics.set(topic._id, topic);
     const existing = [...this.ideas.values()].find(
       (candidate) => candidate.canonicalKey === idea.canonicalKey,
     );
@@ -946,10 +988,12 @@ export class MongoDiscoveryStore implements DiscoveryStore {
     if (input.languageId) filter.languageId = input.languageId;
     if (input.platformId) filter.platformId = input.platformId;
     if (input.nicheId) filter.nicheId = input.nicheId;
-    if (input.query?.trim()) {
-      const tokens = input.query.trim().split(/\s+/).slice(0, 8);
-      filter.$or = tokens.map((token) => ({
-        searchText: { $regex: escapeRegex(token), $options: "i" },
+    const terms = searchTerms(input.query ?? "");
+    if (terms.length) {
+      filter.$and = terms.map((term) => ({
+        $or: ["title", "summary", "searchText"].map((field) => ({
+          [field]: { $regex: searchTermPattern(term), $options: "i" },
+        })),
       }));
     }
     if (input.cursor) filter._id = { $gt: decodeCursor(input.cursor) };
@@ -967,7 +1011,18 @@ export class MongoDiscoveryStore implements DiscoveryStore {
     };
   }
 
-  async saveGeneratedIdea(idea: ContentIdea) {
+  async saveGeneratedIdea(idea: ContentIdea, topic?: ContentTopic) {
+    if (topic) {
+      const persisted = await this.db
+        .collection<ContentTopic>("content_topics")
+        .findOneAndUpdate(
+          { canonicalKey: topic.canonicalKey },
+          { $setOnInsert: topic },
+          { upsert: true, returnDocument: "after" },
+        );
+      if (!persisted) throw new Error("Could not persist generated topic");
+      idea = { ...idea, topicId: persisted._id };
+    }
     await this.db.collection<ContentIdea>("content_ideas").updateOne(
       {
         canonicalKey: idea.canonicalKey,
@@ -1374,10 +1429,6 @@ function decodeCursor(value: string) {
   } catch {
     throw new BadRequestException("Invalid cursor");
   }
-}
-
-function escapeRegex(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
 function toRankingCandidate(idea: ContentIdea): IdeaRankingCandidate {

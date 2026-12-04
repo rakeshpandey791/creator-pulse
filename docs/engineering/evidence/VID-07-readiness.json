@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "candidateHash": "ed44368b69915213d64d46f0862a96637e144ea1991561f05f18ddf12c91388a",
+  "reviewedAt": "2026-11-14T08:23:40.523Z",
+  "decision": "no-go",
+  "blockers": [
+    "VID-01: independent review/QA approval pending",
+    "VID-02: independent review/QA approval pending",
+    "VID-03: independent review/QA approval pending",
+    "VID-04: independent review/QA approval pending",
+    "VID-05: independent review/QA approval pending",
+    "VID-06: independent review/QA approval pending",
+    "Existing MVP release/security/backup gates are not approved",
+    "Automatic Hindi/Hinglish accuracy is unapproved; manual-only scope needs explicit reviewed acceptance",
+    "product: candidate-bound human/operational evidence pending",
+    "engineering: candidate-bound human/operational evidence pending",
+    "browserDevice: candidate-bound human/operational evidence pending",
+    "regionalCaptions: candidate-bound human/operational evidence pending",
+    "audioVideoSync: candidate-bound human/operational evidence pending",
+    "coordinatedRestore: candidate-bound human/operational evidence pending",
+    "Hindi and genuine Hinglish native-speaker reviews are both required"
+  ],
+  "limits": {
+    "invitedCreators": 10,
+    "successfulExportsPerCreatorUtcMonth": 3,
+    "globalSuccessfulExportsUtcMonth": 100,
+    "workerConcurrency": 1,
+    "pendingJobs": 10,
+    "retentionDays": 7,
+    "storageBytes": 4294967296,
+    "workspaceReservationBytes": 268435456,
+    "minFreeBytes": 536870912
+  },
+  "notes": [
+    "This report does not enable video processing, invite creators, activate billing or waive existing release gates.",
+    "Synthetic tone fixtures check composition/timing bounds, not speech accuracy or semantic caption synchronization."
+  ]
+}

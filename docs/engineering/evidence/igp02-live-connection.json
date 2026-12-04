@@ -1,0 +1,32 @@
+{
+  "account": "creatorpulse_official",
+  "liveOAuthConnected": true,
+  "metaLoginPrompt": "login",
+  "callback": "https://127.0.0.1:3443/instagram/callback",
+  "browserCertificateTrusted": true,
+  "callbackExposedToPublicInternet": false,
+  "returnedToSettings": true,
+  "atlasConnectionPersisted": true,
+  "encryptedTokenStored": true,
+  "oauthAttemptConsumed": true,
+  "pendingRevocations": 0,
+  "targetedTestsPassed": 24,
+  "codeOrTokensIncluded": false,
+  "publicationRequested": false,
+  "liveDisconnect": {
+    "verifiedOn": "2026-12-03",
+    "disconnectHttpStatus": 200,
+    "localConnectionCleared": true,
+    "oauthAttemptCleared": true,
+    "pendingRevocations": 0,
+    "originalTokenType": "SYSTEM_USER",
+    "originalTokenValidBeforeDisconnect": true,
+    "originalTokenValidAfterDisconnect": false,
+    "originalTokenAssetRequestHttpStatus": 401,
+    "metaErrorCode": 190,
+    "metaErrorSubcode": 458,
+    "officialAccountReconnected": true,
+    "reconnectedTokenStoredEncrypted": true,
+    "reconnectedCheckHttpStatus": 201
+  }
+}

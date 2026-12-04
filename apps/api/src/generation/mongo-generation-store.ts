@@ -12,6 +12,14 @@ import {
 } from "../commercial/credit-ledger.service.js";
 
 export class MongoGenerationStore implements GenerationStore {
+  findLatestSucceededOperation(creatorId: string, ideaId: string) {
+    return this.db
+      .collection<GenerationOperation>("ai_operations")
+      .findOne(
+        { creatorId, ideaId, status: "succeeded", operationType: "generation" },
+        { sort: { createdAt: -1, _id: -1 } },
+      );
+  }
   private readonly creditLedger: CreditLedgerService;
 
   constructor(
@@ -28,10 +36,11 @@ export class MongoGenerationStore implements GenerationStore {
     const document = await this.db
       .collection<GenerationIdea>("content_ideas")
       .findOne({ _id: ideaId } as Filter<GenerationIdea>);
-    if (!document) return null;
+    if (!document || (document.creatorId && document.creatorId !== creatorId))
+      return null;
     return {
       _id: String(document._id),
-      ...(creatorId ? { creatorId } : {}),
+      ...(document.creatorId ? { creatorId: document.creatorId } : {}),
       title: String(document.title ?? ""),
       summary: String(document.summary ?? ""),
       languageId: String(document.languageId ?? ""),
@@ -87,6 +96,37 @@ export class MongoGenerationStore implements GenerationStore {
       if (existing) return existing;
       throw error;
     }
+  }
+
+  async claimOperation(operation: GenerationOperation, startedAt: Date) {
+    const result = await this.db
+      .collection<GenerationOperation>("ai_operations")
+      .updateOne(
+        {
+          _id: operation._id,
+          status: operation.status,
+          attempts: operation.attempts,
+        },
+        {
+          $set: { status: "running", startedAt, updatedAt: startedAt },
+          $inc: { attempts: 1 },
+        },
+      );
+    return result.modifiedCount === 1;
+  }
+
+  async cancelQueuedOperation(
+    creatorId: string,
+    operationId: string,
+    completedAt: Date,
+  ) {
+    const result = await this.db
+      .collection<GenerationOperation>("ai_operations")
+      .updateOne(
+        { _id: operationId, creatorId, status: "queued" },
+        { $set: { status: "cancelled", completedAt, updatedAt: completedAt } },
+      );
+    return result.modifiedCount === 1;
   }
 
   async updateOperation(

@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "recordedAt": "2026-11-14T07:35:00.302Z",
+  "actualLocalWhisper": true,
+  "paidProvidersDisabled": true,
+  "reviewRequired": true,
+  "language": "en",
+  "durationSeconds": 30,
+  "captionCount": 6,
+  "audioEnvelopeCorrelation": 0.9999994853341982,
+  "decodedAudioSeconds": 30.016,
+  "bytes": 3699337,
+  "sha256": "988e56c11c9afaaff1afe2b933146bff48f3ba3e19ea4ee6e20b81bd17905fc2",
+  "wallSeconds": 16.926602042,
+  "limitations": [
+    "Internal upstream Whisper JFK English reference, not representative Hindi/Hinglish creator speech",
+    "Direct processing ports with fixture approval; not browser capture, durable HTTP upload or native-speaker sign-off",
+    "Audio-envelope correlation checks technical audio preservation, not linguistic caption synchronization"
+  ]
+}

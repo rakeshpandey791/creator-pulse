@@ -1,0 +1,49 @@
+{
+  "testedAt": "2026-11-15T07:50:23.503Z",
+  "reports": [
+    {
+      "seconds": 30,
+      "templateVersion": "saffron-v2",
+      "frameCount": 900,
+      "bytes": 1561633,
+      "sha256": "cb238644f0044fcdc5b105fafa75a543ad2e5a7eaf2ac5ee2510468a8644c272",
+      "wallSeconds": 12.088879917,
+      "codec": "h264",
+      "audio": "aac",
+      "meanPixelDifferences": [
+        1.9730374710648149, 1.9588288483796297, 1.9822475405092592
+      ]
+    },
+    {
+      "seconds": 45,
+      "templateVersion": "saffron-v2",
+      "frameCount": 1350,
+      "bytes": 2301376,
+      "sha256": "f9908e25e85a0f6616e0e8865f00bd51b2cd5d60fb9573895f059ba0b4dff6f6",
+      "wallSeconds": 19.483070958,
+      "codec": "h264",
+      "audio": "aac",
+      "meanPixelDifferences": [
+        1.9730374710648149, 1.9606882957175926, 1.9822475405092592
+      ]
+    },
+    {
+      "seconds": 60,
+      "templateVersion": "saffron-v2",
+      "frameCount": 1800,
+      "bytes": 2950019,
+      "sha256": "25267890aa4f7c4cd1af724d46b4feca11040a9d93fb7903ed335e7bf87f2144",
+      "wallSeconds": 30.759272708999998,
+      "codec": "h264",
+      "audio": "aac",
+      "meanPixelDifferences": [
+        1.9730374710648149, 1.957327835648148, 1.982644675925926
+      ]
+    }
+  ],
+  "limitations": [
+    "Synthetic tone and authored storyboard fixtures, not pronunciation or real speech synchronization approval",
+    "No browser execution",
+    "Silent review derivative omits the synthetic audio"
+  ]
+}

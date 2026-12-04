@@ -126,6 +126,7 @@ export interface CommercialStore {
   ): Promise<CreditLedgerEntry | null>;
   insertCredit(entry: CreditLedgerEntry): Promise<CreditLedgerEntry>;
   listCredits(creatorId: string): Promise<CreditLedgerEntry[]>;
+  creditBalance(creatorId: string): Promise<number>;
   findPaymentByIdempotency(
     creatorId: string,
     idempotencyKey: string,
@@ -267,10 +268,7 @@ export class CommercialService implements GenerationCreditPolicy {
     const plan = await this.planById(subscription.planId);
     const entries = await this.store.listCredits(creatorId);
     return {
-      balance: Math.max(
-        0,
-        entries.reduce((total, entry) => total + entry.amount, 0),
-      ),
+      balance: Math.max(0, await this.store.creditBalance(creatorId)),
       renewalAt: subscription.periodEnd.toISOString(),
       plan: {
         id: plan._id,
@@ -633,6 +631,11 @@ export class InMemoryCommercialStore implements CommercialStore {
   async listCredits(creatorId: string) {
     return this.credits.filter((entry) => entry.creatorId === creatorId);
   }
+  async creditBalance(creatorId: string) {
+    return this.credits
+      .filter((entry) => entry.creatorId === creatorId)
+      .reduce((sum, entry) => sum + entry.amount, 0);
+  }
 
   async findPaymentByIdempotency(creatorId: string, idempotencyKey: string) {
     return (
@@ -721,10 +724,65 @@ export class MongoCommercialStore implements CommercialStore {
   }
 
   async insertCredit(entry: CreditLedgerEntry) {
-    await this.db
-      .collection<CreditLedgerEntry>("credit_ledger")
-      .insertOne(entry);
-    return entry;
+    const session = this.db.client.startSession();
+    try {
+      return await session.withTransaction(async () => {
+        const ledger = this.db.collection<CreditLedgerEntry>("credit_ledger");
+        const existing = await ledger.findOne(
+          { creatorId: entry.creatorId, referenceKey: entry.referenceKey },
+          { session },
+        );
+        if (existing) return existing;
+        const balances = this.db.collection<{
+          _id: string;
+          creatorId: string;
+          balance: number;
+          updatedAt: Date;
+        }>("credit_balances");
+        const balance = await balances.findOne(
+          { _id: entry.creatorId },
+          { session },
+        );
+        let balanceAfter: number;
+        if (balance) {
+          const updated = await balances.findOneAndUpdate(
+            { _id: entry.creatorId },
+            {
+              $inc: { balance: entry.amount },
+              $set: { updatedAt: entry.updatedAt },
+            },
+            { session, returnDocument: "after" },
+          );
+          if (!updated) throw Error("Credit balance is unavailable");
+          balanceAfter = updated.balance;
+        } else {
+          const totals = await ledger
+            .aggregate<{ balance: number }>(
+              [
+                { $match: { creatorId: entry.creatorId } },
+                { $group: { _id: null, balance: { $sum: "$amount" } } },
+              ],
+              { session },
+            )
+            .toArray();
+          balanceAfter = (totals[0]?.balance ?? 0) + entry.amount;
+          await balances.insertOne(
+            {
+              _id: entry.creatorId,
+              creatorId: entry.creatorId,
+              balance: balanceAfter,
+              updatedAt: entry.updatedAt,
+            },
+            { session },
+          );
+        }
+        const saved = { ...entry, balanceAfter };
+        await ledger.insertOne(saved, { session });
+        return saved;
+      });
+    } finally {
+      await session.endSession();
+    }
   }
 
   listCredits(creatorId: string) {
@@ -734,6 +792,21 @@ export class MongoCommercialStore implements CommercialStore {
       .sort({ occurredAt: -1 })
       .limit(100)
       .toArray();
+  }
+
+  async creditBalance(creatorId: string) {
+    const balance = await this.db
+      .collection<{ _id: string; balance: number }>("credit_balances")
+      .findOne({ _id: creatorId });
+    if (balance) return balance.balance;
+    const totals = await this.db
+      .collection<CreditLedgerEntry>("credit_ledger")
+      .aggregate<{ balance: number }>([
+        { $match: { creatorId } },
+        { $group: { _id: null, balance: { $sum: "$amount" } } },
+      ])
+      .toArray();
+    return totals[0]?.balance ?? 0;
   }
 
   findPaymentByIdempotency(creatorId: string, idempotencyKey: string) {

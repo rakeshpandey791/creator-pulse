@@ -1,0 +1,53 @@
+{
+  "date": "2026-11-16T10:37:14.505Z",
+  "durationSeconds": 55.86725,
+  "wallSeconds": 24.050111875,
+  "sha256": "786eca7a40b183132e1cc1c163254858794413268b172fb2cfccb1f6e4fa780a",
+  "sourceNarrationUnchanged": true,
+  "providerCalls": 0,
+  "assetKeys": ["search", "search", "search", "search"],
+  "demo": {
+    "sorted": true,
+    "target": 26,
+    "arrayItems": 16,
+    "linearChecks": 13,
+    "binaryChecks": 4,
+    "benchmark": false
+  },
+  "captionCount": 19,
+  "migration": {
+    "migrationRerunnable": true,
+    "newSearchAssetAccepted": true,
+    "legacyAccepted": true,
+    "invalidAssetRejected": true,
+    "captionNarrationTimingHeadingsUnchanged": true,
+    "referenceAssetKeys": ["search", "search", "search", "search"],
+    "providerCalls": 0,
+    "countersUnchanged": true
+  },
+  "allowance": {
+    "localAllowance": {
+      "period": "2026-11",
+      "limit": 10,
+      "used": 3,
+      "reserved": 0,
+      "available": 7,
+      "resetsAt": "2026-12-01T00:00:00.000Z"
+    },
+    "productionCapProtected": true,
+    "countersReset": false,
+    "providerCalls": 0
+  },
+  "validation": {
+    "fullSuitePassed": 333,
+    "fullSuiteOptInSkipped": 2,
+    "additionalSavedExportRegressionPassed": true,
+    "lint": "passed",
+    "typecheck": "passed",
+    "webBuild": "passed",
+    "architecture": "passed",
+    "secrets": "passed",
+    "browserTestsRun": false,
+    "visualReview": "Independent approval pending"
+  }
+}

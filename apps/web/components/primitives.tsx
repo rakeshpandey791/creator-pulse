@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 export function Button({
   children,
@@ -176,35 +176,38 @@ export function Drawer({
   children: ReactNode;
   onClose: () => void;
 }) {
-  if (!open) return null;
+  const panel = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const dialog = panel.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
   return (
-    <div
-      className="ui-drawer-backdrop"
-      role="presentation"
-      onMouseDown={(event) => {
-        if (event.currentTarget === event.target) onClose();
+    <dialog
+      ref={panel}
+      className="ui-drawer"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
       }}
     >
-      <aside
-        className="ui-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ui-drawer-title"
-      >
-        <div className="ui-drawer-heading">
-          <h2 id="ui-drawer-title">{title}</h2>
-          <button
-            className="ui-icon-button"
-            type="button"
-            aria-label="Close panel"
-            onClick={onClose}
-          >
-            ×
-          </button>
-        </div>
-        {children}
-      </aside>
-    </div>
+      <div className="ui-drawer-heading">
+        <h2 id={titleId}>{title}</h2>
+        <button
+          className="ui-icon-button"
+          type="button"
+          aria-label="Close panel"
+          onClick={onClose}
+        >
+          ×
+        </button>
+      </div>
+      {children}
+    </dialog>
   );
 }
 

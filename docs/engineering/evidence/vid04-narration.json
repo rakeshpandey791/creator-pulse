@@ -1,0 +1,194 @@
+{
+  "recordedAt": "2026-11-13T21:55:09.659Z",
+  "hardware": {
+    "cpu": "Apple M1",
+    "platform": "darwin",
+    "architecture": "arm64",
+    "memoryBytes": 17179869184
+  },
+  "engine": "whisper.cpp-v1.9.5",
+  "model": "multilingual-base",
+  "modelSha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe",
+  "linuxWorker": {
+    "platform": "linux",
+    "uid": 100,
+    "m4aDurationSeconds": 30.016,
+    "rejectedCases": 3,
+    "englishMode": "automatic",
+    "hindiMode": "manual",
+    "hindiFallbackReason": "language_mismatch",
+    "temporaryJobsRemoved": true
+  },
+  "humanQualityStatus": "Native-speaker sign-off and genuine Hinglish recordings remain pending. Optional public Hindi reference evaluation is a benchmark only. Synthetic fixtures validate control flow only.",
+  "automaticHindiHinglishGate": "NOT_PASSED",
+  "cases": [
+    {
+      "name": "silence",
+      "wallSeconds": 0.10831179100000009,
+      "analysis": {
+        "durationSeconds": 30,
+        "sampleRate": 16000,
+        "channels": 1,
+        "rms": 0,
+        "peak": 0,
+        "activeWindowRatio": 0,
+        "zeroCrossingRate": 0
+      },
+      "sha256": "0d469a095141f8bab3a4ccd9eed4b33cc902ded72bfa4cf0e498c224c8e89286",
+      "mode": "manual",
+      "reviewRequired": true,
+      "fallbackReason": "silence",
+      "captionCount": 0,
+      "warnings": [
+        "Review the transcript against your recording before exporting.",
+        "Listen to the recording, enter or correct each phrase and its start/end times. Your audio has not been shortened."
+      ]
+    },
+    {
+      "name": "noise",
+      "wallSeconds": 0.08773399999999992,
+      "analysis": {
+        "durationSeconds": 30,
+        "sampleRate": 16000,
+        "channels": 1,
+        "rms": 0.5281229497178005,
+        "peak": 0.91552734375,
+        "activeWindowRatio": 1,
+        "zeroCrossingRate": 0.4998229166666667
+      },
+      "sha256": "c60afa52f9117175174214e9bd1078fef15b0e7998908826508bac764694f1cc",
+      "mode": "manual",
+      "reviewRequired": true,
+      "fallbackReason": "noisy_audio",
+      "captionCount": 0,
+      "warnings": [
+        "Review the transcript against your recording before exporting.",
+        "Listen to the recording, enter or correct each phrase and its start/end times. Your audio has not been shortened."
+      ]
+    },
+    {
+      "name": "synthetic-control",
+      "wallSeconds": 0.035471833999999945,
+      "analysis": {
+        "durationSeconds": 30,
+        "sampleRate": 16000,
+        "channels": 1,
+        "rms": 0.025896394326812792,
+        "peak": 0.03662109375,
+        "activeWindowRatio": 1,
+        "zeroCrossingRate": 0.05499791666666667
+      },
+      "sha256": "994b7179b9fe549eacc4e7159772f88a2df0933aead99d36fe580012c9ae434a",
+      "mode": "automatic",
+      "reviewRequired": true,
+      "detectedLanguage": "hi",
+      "captionCount": 1,
+      "warnings": [
+        "Review the transcript against your recording before exporting."
+      ]
+    },
+    {
+      "name": "transcriber-failure",
+      "wallSeconds": 0.03089108299999998,
+      "analysis": {
+        "durationSeconds": 30,
+        "sampleRate": 16000,
+        "channels": 1,
+        "rms": 0.025896394326812792,
+        "peak": 0.03662109375,
+        "activeWindowRatio": 1,
+        "zeroCrossingRate": 0.05499791666666667
+      },
+      "sha256": "994b7179b9fe549eacc4e7159772f88a2df0933aead99d36fe580012c9ae434a",
+      "mode": "manual",
+      "reviewRequired": true,
+      "fallbackReason": "transcriber_unavailable",
+      "captionCount": 0,
+      "warnings": [
+        "Review the transcript against your recording before exporting.",
+        "Listen to the recording, enter or correct each phrase and its start/end times. Your audio has not been shortened."
+      ]
+    },
+    {
+      "name": "english-reference-30",
+      "wallSeconds": 7.906872333000001,
+      "analysis": {
+        "durationSeconds": 30,
+        "sampleRate": 16000,
+        "channels": 1,
+        "rms": 0.14478067886620774,
+        "peak": 0.78271484375,
+        "activeWindowRatio": 0.988,
+        "zeroCrossingRate": 0.09909791666666666
+      },
+      "sha256": "9560e3e9b8ff3b66592ba935de808631f3cd252a19ab1cf9e444bd08b75b1a3c",
+      "mode": "automatic",
+      "reviewRequired": true,
+      "detectedLanguage": "en",
+      "captionCount": 4,
+      "warnings": [
+        "Review the transcript against your recording before exporting."
+      ]
+    },
+    {
+      "name": "english-reference-60",
+      "wallSeconds": 15.497456667,
+      "analysis": {
+        "durationSeconds": 60,
+        "sampleRate": 16000,
+        "channels": 1,
+        "rms": 0.144171319523738,
+        "peak": 0.78271484375,
+        "activeWindowRatio": 0.988,
+        "zeroCrossingRate": 0.10018645833333334
+      },
+      "sha256": "dc02d91a4606a0141d04aa4109090496448aec602d5d4a4852d63a0ce3d53e25",
+      "mode": "automatic",
+      "reviewRequired": true,
+      "detectedLanguage": "en",
+      "captionCount": 7,
+      "warnings": [
+        "Review the transcript against your recording before exporting."
+      ]
+    },
+    {
+      "name": "recorded-hi",
+      "wallSeconds": 13.200277792000001,
+      "analysis": {
+        "durationSeconds": 30,
+        "sampleRate": 16000,
+        "channels": 1,
+        "rms": 0.00935939102172807,
+        "peak": 0.102325439453125,
+        "activeWindowRatio": 0.23533333333333334,
+        "zeroCrossingRate": 0.018083333333333333
+      },
+      "sha256": "1e035176eee284b8bdb67ac7c39878c30a66f88e8953e95331f2796b13af49af",
+      "mode": "manual",
+      "reviewRequired": true,
+      "detectedLanguage": "hi",
+      "fallbackReason": "language_mismatch",
+      "captionCount": 0,
+      "warnings": [
+        "Review the transcript against your recording before exporting.",
+        "Listen to the recording, enter or correct each phrase and its start/end times. Your audio has not been shortened."
+      ],
+      "hypothesis": "ایتال بی باسا میں اچھارا کرنا طولات مقروب سے آسان ہیں کیوں کی زادتا شدتوں کا اچھارا میں سے ہی کیا جاتا ہے جیسے اونے لکھا جاتا ہے"
+    }
+  ],
+  "publicHindiReference": {
+    "dataset": "Google FLEURS",
+    "config": "hi_in",
+    "split": "dev",
+    "recordId": "1559",
+    "file": "14584887621258891555.wav",
+    "revision": "86d16aee3bf3cff25a23a354882b8e36a721f9b1",
+    "license": "CC-BY-4.0",
+    "attribution": "Google FLEURS contributors",
+    "source": "https://huggingface.co/datasets/google/fleurs/tree/86d16aee3bf3cff25a23a354882b8e36a721f9b1/data/hi_in/audio",
+    "referenceText": "इतालवी भाषा में उच्चारण करना तुलनात्मक रूप से आसान है क्योंकि ज़्यादातर शब्दों का उच्चारण वैसे ही किया जाता है जैसे उन्हें लिखा जाता है",
+    "alteration": "10.62-second float PCM source converted to PCM16 and silence padded to 30 seconds for a technical fixture; no speech truncated",
+    "humanSignoff": false,
+    "genuineHinglishRecordingEvaluated": false
+  }
+}

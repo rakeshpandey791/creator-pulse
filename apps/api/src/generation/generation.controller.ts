@@ -56,6 +56,15 @@ export class GenerationController {
     }
   }
 
+  @Get("ideas/:ideaId/generations/latest")
+  async latest(
+    @Param("ideaId") ideaId: string,
+    @Headers("authorization") authorization?: string,
+  ) {
+    const user = await this.identity.authenticate(bearerToken(authorization));
+    return { operation: await this.generations.latest(user.id, ideaId) };
+  }
+
   @Get("operations/:operationId")
   async status(
     @Param("operationId") operationId: string,

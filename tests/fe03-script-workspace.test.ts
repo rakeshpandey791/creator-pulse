@@ -87,6 +87,18 @@ describe("FE-03 script workspace", () => {
     expect(shouldApplyGeneratedContent(true)).toBe(false);
   });
 
+  it("uses the selected English script language for an idea in another language", () => {
+    const result = buildScriptGenerationInput(
+      { ...idea, languageId: "hi" },
+      undefined,
+      "Explain how to read a sorted list.",
+      45,
+      "en",
+    );
+    expect(result.language).toBe("en");
+    expect(result.platform).toBe(idea.platformId);
+  });
+
   it("names draft and operation storage per idea", () => {
     expect(draftStorageKey("idea-1")).toBe("creatorpulse.script-draft.idea-1");
     expect(operationStorageKey("idea-1")).toBe(

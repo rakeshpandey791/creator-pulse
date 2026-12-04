@@ -18,3 +18,12 @@ Score snapshots and coverage caveats are returned as stored by REC-02. Detail
 evidence is capped to prevent unbounded payloads, and missing/stale evidence is
 represented through the idea coverage and score caveat fields rather than
 silently omitted.
+
+Explore's initial browse can use creator context and reference ideas. An explicit
+search uses the submitted topic and selected language. Groq generates five
+angles and Gemini can take over if the response fails validation, including
+when the returned ideas lack the search's topic terms. If both providers fail,
+stored search matches whole topic terms and ignores common connector words. The
+AI ranking path ranks only those stored matches for an explicit search.
+Generated cards identify their AI origin and omit the profile's niche badge
+and missing-score panel. Explore applies responses only to the latest request.

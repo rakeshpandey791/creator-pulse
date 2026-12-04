@@ -8,8 +8,15 @@ const sourceRoots = [
   "apps/worker",
   "packages/contracts",
   "packages/ai",
+  "packages/video",
 ];
 const forbidden = {
+  "packages/video": [
+    "@creator-pulse/ai",
+    "@creator-pulse/api",
+    "@creator-pulse/web",
+    "@creator-pulse/worker",
+  ],
   "packages/ai": [
     "@creator-pulse/web",
     "@creator-pulse/api",
@@ -19,6 +26,7 @@ const forbidden = {
   "apps/api": ["@creator-pulse/web", "@creator-pulse/worker"],
   "apps/worker": ["@creator-pulse/web", "@creator-pulse/api"],
   "packages/contracts": [
+    "@creator-pulse/video",
     "@creator-pulse/web",
     "@creator-pulse/api",
     "@creator-pulse/worker",

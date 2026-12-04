@@ -98,6 +98,7 @@ export class InMemoryCreatorProfileDependencies {
     record("6f4e5c8b-3f7b-4f2a-9b31-000000000005", "bgc", 4),
     record("6f4e5c8b-3f7b-4f2a-9b31-000000000006", "te", 5),
     record("6f4e5c8b-3f7b-4f2a-9b31-000000000007", "kn", 6),
+    record("6f4e5c8b-3f7b-4f2a-9b31-000000000008", "en", 7),
   ]);
   readonly platforms: TaxonomyRepository<TaxonomyRecord> = new MemoryTaxonomy([
     record("7f4e5c8b-3f7b-4f2a-9b31-000000000001", "instagram", 0),

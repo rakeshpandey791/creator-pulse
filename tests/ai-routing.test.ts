@@ -218,6 +218,96 @@ describe("AI-05 shared Groq-first routing", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("recovers one script on Groq after a short retry-after and Gemini daily quota", async () => {
+    vi.useFakeTimers();
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response("{}", { status: 429, headers: { "retry-after": "2" } }),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { message: "requests per day exhausted" } },
+          { status: 429 },
+        ),
+      )
+      .mockResolvedValueOnce(response("groq", script));
+    const provider = new ApiGeminiGenerationProvider(
+      new JsonAiClient(env, fetcher),
+    );
+    const result = provider.generate(request);
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await result).telemetry.provider).toBe("groq");
+    expect(
+      fetcher.mock.calls.map(([url]) => new URL(String(url)).hostname),
+    ).toEqual([
+      "api.groq.com",
+      "generativelanguage.googleapis.com",
+      "api.groq.com",
+    ]);
+  });
+
+  it("tries one schema repair and keeps both provider failure codes if it fails", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        response("groq", { ...script, durationSeconds: 40 }),
+      )
+      .mockResolvedValueOnce(
+        Response.json(
+          { error: { message: "requests per day exhausted" } },
+          { status: 429 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        response("groq", { ...script, durationSeconds: 40 }),
+      );
+    const provider = new ApiGeminiGenerationProvider(
+      new JsonAiClient(env, fetcher),
+    );
+    await expect(provider.generate(request)).rejects.toMatchObject({
+      code: "malformed_output",
+      primaryCode: "malformed_output",
+      fallbackCode: "quota_exhausted",
+      recoveryCode: "malformed_output",
+    });
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(fetcher.mock.calls[2]?.[1]?.body).toContain(
+      "exact requested metadata",
+    );
+  });
+
+  it.each(["30", "invalid"])(
+    "does not retry a short-term limit with an unsuitable retry-after (%s)",
+    async (retryAfter) => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(
+          new Response("{}", {
+            status: 429,
+            headers: { "retry-after": retryAfter },
+          }),
+        )
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: { message: "requests per day exhausted" } },
+            { status: 429 },
+          ),
+        );
+      const provider = new ApiGeminiGenerationProvider(
+        new JsonAiClient(env, fetcher),
+      );
+      await expect(provider.generate(request)).rejects.toMatchObject({
+        code: "rate_limited",
+        primaryCode: "rate_limited",
+        fallbackCode: "quota_exhausted",
+      });
+      expect(fetcher).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it.each([false, true])(
     "routes every API capability, fallback=%s",
     async (fallback) => {
@@ -288,6 +378,119 @@ describe("AI-05 shared Groq-first routing", () => {
       expect(fetcher).toHaveBeenCalledTimes(2);
     }
   });
+
+  it("rejects off-topic Groq ideas and returns five query-specific Gemini ideas", async () => {
+    const relevant = {
+      ideas: ideas.ideas.map((idea, index) => ({
+        ...idea,
+        title: `Binary search का उदाहरण ${index + 1}`,
+        summary: "सॉर्टेड ऐरे से खोज समझाएँ।",
+      })),
+    };
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        response("groq", {
+          ideas: [
+            ...relevant.ideas.slice(0, 4),
+            {
+              ...ideas.ideas[0]!,
+              title: "Linear search in DSA",
+              summary: "Visit each element in order.",
+            },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(response("gemini", relevant));
+    const provider = new ApiGeminiGenerationProvider(
+      new JsonAiClient(env, fetcher),
+    );
+    const result = await provider.generateIdeas({
+      query: "binary search in DSA",
+      count: 5,
+      languageId: "hi",
+      creatorContext: "Fitness creators",
+      referenceIdeas: [
+        {
+          id: "calendar",
+          title: "The 2-Minute Calendar Audit",
+          summary: "Review meetings",
+          languageId: "hi",
+          platformId: "instagram",
+          nicheId: "fitness",
+        },
+      ],
+    });
+    expect(result.ideas).toEqual(relevant.ideas);
+    expect(result.telemetry).toMatchObject({
+      provider: "gemini",
+      fallbackFrom: "groq",
+      fallbackReason: "malformed_output",
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    for (const [, init] of fetcher.mock.calls) {
+      expect(init?.body).toContain("binary search in DSA");
+      expect(init?.body).not.toContain("Calendar Audit");
+      expect(init?.body).not.toContain("Fitness creators");
+    }
+  });
+
+  it.each([false, true])(
+    "makes one script request per provider for ideas without evidence and reports the primary limit (%s)",
+    async (bothLimited) => {
+      const fetcher = vi.fn<typeof fetch>().mockImplementation(async (url) => {
+        if (!bothLimited) return response("groq", script);
+        const message = String(url).includes("groq")
+          ? "Token limit per minute"
+          : "Requests per day exhausted";
+        return Response.json({ error: { message } }, { status: 429 });
+      });
+      const store = new InMemoryGenerationStore();
+      store.ideas.set("idea", {
+        _id: "idea",
+        title: "Study",
+        summary: "A practical study habit",
+        languageId: "hi",
+        platformId: "instagram",
+        nicheId: "education",
+        topicId: "topic",
+      });
+      const provider = new ApiGeminiGenerationProvider(
+        new JsonAiClient(env, fetcher),
+      );
+      const service = new GenerationService(
+        store,
+        { enqueue: async () => {} },
+        provider,
+      );
+      const operation = await service.start(
+        "creator",
+        "idea",
+        request,
+        "creator-topic",
+      );
+      await service.process({ operationId: operation.operationId });
+      const status = await service.getStatus("creator", operation.operationId);
+
+      expect(fetcher).toHaveBeenCalledTimes(bothLimited ? 2 : 1);
+      expect(fetcher.mock.calls[0]?.[1]?.body).toContain(
+        '"max_completion_tokens":2048',
+      );
+      expect(fetcher.mock.calls[0]?.[1]?.body).toContain(
+        "Required JSON fields",
+      );
+      expect(status.groundedAngle?.uncertainty).toBe("unavailable");
+      expect(status.status).toBe(bothLimited ? "failed" : "succeeded");
+      expect(store.assets.size).toBe(bothLimited ? 0 : 5);
+      expect(store.balances.get("creator")).toBe(bothLimited ? 10 : 7);
+      if (bothLimited) {
+        expect(status.error).toMatchObject({
+          code: "rate_limited",
+          message: expect.stringContaining("too many requests"),
+        });
+      }
+    },
+  );
 
   it.each([false, true])(
     "settles script credits once when providers %s",

@@ -1,6 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import {
+  composeSpokenScript,
+  getLanguage,
+  LANGUAGE_CATALOG,
+} from "@creator-pulse/contracts";
+import type { LanguageCode } from "@creator-pulse/contracts";
+import { CreateVideo } from "../../../../../components/video/create-video";
+import { ScriptSourceReview } from "../../../../../components/script-source-review";
 import { useEffect, useMemo, useState } from "react";
 import {
   ApiError,
@@ -37,6 +45,8 @@ type DraftState = {
   cta: string;
   creatorBrief?: string;
   durationSeconds?: number;
+  language?: LanguageCode;
+  generationId?: string;
   savedAt: string;
 };
 
@@ -48,6 +58,8 @@ export default function ScriptWorkspacePage({
   const [ideaId, setIdeaId] = useState("");
   const [idea, setIdea] = useState<IdeaDetail | null>(null);
   const [operation, setOperation] = useState<GenerationOperation | null>(null);
+  const [draftOperation, setDraftOperation] =
+    useState<GenerationOperation | null>(null);
   const [selectedHook, setSelectedHook] = useState(0);
   const [script, setScript] = useState("");
   const [cta, setCta] = useState("");
@@ -59,6 +71,7 @@ export default function ScriptWorkspacePage({
   const [savedMessage, setSavedMessage] = useState("");
   const [creatorContext, setCreatorContext] = useState("");
   const [creatorBrief, setCreatorBrief] = useState("");
+  const [languageChoice, setLanguageChoice] = useState<LanguageCode>();
   const [durationSeconds, setDurationSeconds] = useState(
     SCRIPT_DURATION_SECONDS,
   );
@@ -69,13 +82,22 @@ export default function ScriptWorkspacePage({
   const [confirmRegenerate, setConfirmRegenerate] = useState(false);
 
   const hooks = useMemo(
-    () => assetsFor(operation, "hook").map((asset) => asset.content),
-    [operation],
+    () => assetsFor(draftOperation, "hook").map((asset) => asset.content),
+    [draftOperation],
   );
+  const draftAsset = firstAsset(draftOperation, "script");
+  const pilotFailure = operation?.error?.code?.startsWith("PILOT_");
   const status = operation?.status;
   const isWorking = status === "queued" || status === "running";
-  const activeHook =
-    hooks[selectedHook] ?? hooks[0] ?? "Your hook will appear here.";
+  const selectedLanguage =
+    languageChoice ??
+    getLanguage(
+      draftOperation?.languageId ??
+        operation?.languageId ??
+        idea?.languageId ??
+        "",
+    )?.code;
+  const activeHook = hooks[selectedHook] ?? hooks[0];
 
   useEffect(() => {
     const token = getAccessToken();
@@ -90,7 +112,10 @@ export default function ScriptWorkspacePage({
         setSelectedHook(stored.selectedHook);
         setScript(stored.script);
         setCta(stored.cta);
+        setDirty(Boolean(stored.script || stored.cta));
+        if (stored.script || stored.cta) setJourneyStep(5);
         setCreatorBrief(stored.creatorBrief ?? "");
+        setLanguageChoice(getLanguage(stored.language ?? "")?.code);
         setDurationSeconds(stored.durationSeconds ?? SCRIPT_DURATION_SECONDS);
         setSavedMessage(
           `Saved locally ${new Date(stored.savedAt).toLocaleTimeString()}`,
@@ -99,14 +124,40 @@ export default function ScriptWorkspacePage({
       const previousOperation = sessionStorage.getItem(
         operationStorageKey(nextIdeaId),
       );
-      if (previousOperation)
-        setOperationIdFromStorage(nextIdeaId, previousOperation, setOperation);
       Promise.all([
         discoveryApi.detail(token, nextIdeaId),
         authApi.profile(token).catch(() => null),
         researchApi.localPulse(token).catch(() => null),
+        generationApi.latest(token, nextIdeaId).catch(() => null),
+        previousOperation
+          ? generationApi.status(token, previousOperation).catch(() => null)
+          : Promise.resolve(null),
       ])
-        .then(([nextIdea, profile, pulse]) => {
+        .then(async ([nextIdea, profile, pulse, latest, previous]) => {
+          const savedId = stored?.generationId;
+          const latestDraft =
+            latest ?? (previous?.status === "succeeded" ? previous : null);
+          const savedRevision =
+            savedId && latestDraft?.operationId !== savedId
+              ? await generationApi.status(token, savedId).catch(() => null)
+              : latestDraft;
+          if (
+            savedRevision?.status === "succeeded" &&
+            savedRevision.ideaId === nextIdeaId
+          )
+            setDraftOperation(savedRevision);
+          const restored =
+            previous && ["queued", "running"].includes(previous.status)
+              ? previous
+              : (latest ?? previous);
+          if (restored) {
+            setOperation(restored);
+            sessionStorage.setItem(
+              operationStorageKey(nextIdeaId),
+              restored.operationId,
+            );
+            if (restored.status === "succeeded") setJourneyStep(5);
+          }
           setIdea(nextIdea);
           setLocalPulse(pulse);
           if (profile) {
@@ -177,6 +228,7 @@ export default function ScriptWorkspacePage({
     const generatedScript = firstAsset(operation, "script")?.content ?? "";
     const generatedCta = firstAsset(operation, "cta")?.content ?? "";
     if (shouldApplyGeneratedContent(dirty)) {
+      setDraftOperation(operation);
       setScript(generatedScript);
       setCta(generatedCta);
       setSelectedHook(0);
@@ -212,6 +264,7 @@ export default function ScriptWorkspacePage({
     }
     setPending(true);
     setError("");
+    setLanguageChoice(selectedLanguage);
     setOperation(null);
     setConfirmRegenerate(false);
     try {
@@ -220,6 +273,7 @@ export default function ScriptWorkspacePage({
         creatorContext,
         creatorBrief,
         durationSeconds,
+        selectedLanguage,
       );
       const next = await generationApi.start(
         token,
@@ -263,10 +317,12 @@ export default function ScriptWorkspacePage({
       cta,
       creatorBrief,
       durationSeconds,
+      language: selectedLanguage,
+      generationId: draftOperation?.operationId,
       savedAt,
     };
     localStorage.setItem(draftStorageKey(ideaId), JSON.stringify(draft));
-    setDirty(false);
+    // Keep the edit guard: saving must not reapply the original AI assets.
     setSavedMessage(`Saved locally ${new Date(savedAt).toLocaleTimeString()}`);
   }
 
@@ -297,7 +353,7 @@ export default function ScriptWorkspacePage({
 
   async function copyDraft() {
     await navigator.clipboard?.writeText(
-      `${activeHook}\n\n${script}\n\nCTA: ${cta}`,
+      composeSpokenScript(activeHook, script, cta, (close) => `CTA: ${close}`),
     );
     setSavedMessage("Draft copied to clipboard");
   }
@@ -432,9 +488,26 @@ export default function ScriptWorkspacePage({
                 <>
                   <h2>How long should your video be?</h2>
                   <p>
-                    Your language and platform come from your setup. Choose the
-                    length you can record comfortably.
+                    Choose a language and a length you can record comfortably.
                   </p>
+                  <label className="ui-form-field">
+                    Script language
+                    <select
+                      value={selectedLanguage ?? ""}
+                      onChange={(event) =>
+                        setLanguageChoice(getLanguage(event.target.value)?.code)
+                      }
+                    >
+                      <option value="" disabled>
+                        Select a language
+                      </option>
+                      {LANGUAGE_CATALOG.map((language) => (
+                        <option key={language.code} value={language.code}>
+                          {language.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <div
                     className="duration-options"
                     role="radiogroup"
@@ -485,7 +558,10 @@ export default function ScriptWorkspacePage({
                   <h2>
                     {operation?.status === "failed" || error
                       ? "Your script couldn’t be created"
-                      : generationPhaseLabel(operation?.phase)}
+                      : generationPhaseLabel(
+                          operation?.phase,
+                          operation?.status,
+                        )}
                   </h2>
                   <p>
                     {operation?.status === "failed" || error
@@ -506,13 +582,18 @@ export default function ScriptWorkspacePage({
                       <strong>
                         {pending
                           ? "Starting your script…"
-                          : generationPhaseLabel(operation?.phase)}
+                          : generationPhaseLabel(
+                              operation?.phase,
+                              operation?.status,
+                            )}
                       </strong>
                       <span>
                         {elapsedSeconds} seconds elapsed
-                        {elapsedSeconds >= 20
-                          ? " — this is taking longer than usual. We’re still waiting for the writing service."
-                          : " — working on your draft"}
+                        {operation?.status === "queued"
+                          ? " — waiting for a writing worker to become available."
+                          : elapsedSeconds >= 20
+                            ? " — this is taking longer than usual. We’re still waiting for the writing service."
+                            : " — working on your draft"}
                       </span>
                     </div>
                   )}
@@ -527,7 +608,7 @@ export default function ScriptWorkspacePage({
                     ].map((label, index) => (
                       <span
                         className={
-                          isWorking &&
+                          operation?.status === "running" &&
                           operation?.phase ===
                             [
                               "finding_angle",
@@ -544,7 +625,8 @@ export default function ScriptWorkspacePage({
                       </span>
                     ))}
                   </div>
-                  {operation?.status === "failed" && (
+                  {(operation?.status === "failed" ||
+                    (!isWorking && Boolean(error))) && (
                     <button
                       className="button button-primary"
                       type="button"
@@ -557,11 +639,16 @@ export default function ScriptWorkspacePage({
                   {(error || operation?.error) && (
                     <div className="error generation-error" role="alert">
                       <strong>{operation?.error?.message ?? error}</strong>
-                      <span>
-                        The writing service couldn’t finish this attempt. Your
-                        words are saved; no draft was created.
-                      </span>
                     </div>
+                  )}
+                  {pilotFailure && (
+                    <button
+                      className="button button-quiet"
+                      type="button"
+                      onClick={() => setJourneyStep(5)}
+                    >
+                      Write my own draft
+                    </button>
                   )}
                 </>
               )}
@@ -653,6 +740,14 @@ export default function ScriptWorkspacePage({
                   Make it sound like you. Your edits stay safe if you
                   regenerate.
                 </p>
+                {(draftOperation?.pilotGrounding || pilotFailure) && (
+                  <ScriptSourceReview
+                    key={draftOperation?.operationId ?? "no-sources"}
+                    asset={draftAsset}
+                    grounding={draftOperation?.pilotGrounding}
+                    script={script}
+                  />
+                )}
               </section>
 
               <section className="cta-section" aria-labelledby="cta-heading">
@@ -691,7 +786,13 @@ export default function ScriptWorkspacePage({
               <dl className="script-context-list">
                 <div>
                   <dt>Language</dt>
-                  <dd>{taxonomyLabel(idea.languageId)}</dd>
+                  <dd>
+                    {taxonomyLabel(
+                      operation?.languageId ??
+                        selectedLanguage ??
+                        idea.languageId,
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt>Platform</dt>
@@ -756,7 +857,7 @@ export default function ScriptWorkspacePage({
                 >
                   Save my draft
                 </button>
-                {operation?.status === "succeeded" && (
+                {draftOperation && (
                   <button
                     className="button button-primary"
                     type="button"
@@ -778,6 +879,14 @@ export default function ScriptWorkspacePage({
                   Copy script ↗
                 </button>
               </div>
+              {draftOperation && draftAsset && (
+                <CreateVideo
+                  generationId={draftOperation.operationId}
+                  assetId={draftAsset._id}
+                  content={composeSpokenScript(activeHook, script, cta)}
+                  duration={draftAsset.durationSeconds ?? durationSeconds}
+                />
+              )}
               {confirmRegenerate && (
                 <div
                   className="regenerate-confirm"
@@ -817,16 +926,18 @@ export default function ScriptWorkspacePage({
                   <span>"Your idea and edits are safe while we work."</span>
                 </div>
               )}
-              {operation?.status === "succeeded" && (
+              {draftOperation && (
                 <div className="generation-provenance" role="status">
                   <strong>
                     Draft generated with{" "}
-                    {operation.model ?? operation.provider ?? "CreatorPulse AI"}
+                    {draftOperation.model ??
+                      draftOperation.provider ??
+                      "CreatorPulse AI"}
                   </strong>
                   <span>
-                    Prompt policy {operation.promptVersion} ·{" "}
-                    {operation.attempts} attempt
-                    {operation.attempts === 1 ? "" : "s"}
+                    Prompt policy {draftOperation.promptVersion} ·{" "}
+                    {draftOperation.attempts} attempt
+                    {draftOperation.attempts === 1 ? "" : "s"}
                   </span>
                 </div>
               )}
@@ -858,21 +969,6 @@ function readDraft(ideaId: string): DraftState | null {
   } catch {
     return null;
   }
-}
-
-function setOperationIdFromStorage(
-  ideaId: string,
-  operationId: string,
-  setOperation: (operation: GenerationOperation) => void,
-) {
-  const token = getAccessToken();
-  if (!token) return;
-  void generationApi
-    .status(token, operationId)
-    .then(setOperation)
-    .catch(() => {
-      sessionStorage.removeItem(operationStorageKey(ideaId));
-    });
 }
 
 function apiMessage(cause: unknown, fallback: string) {

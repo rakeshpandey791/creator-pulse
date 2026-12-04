@@ -5,9 +5,11 @@ import tseslint from "typescript-eslint";
 export default tseslint.config(
   {
     ignores: [
+      "**/.ci-artifacts/**",
       "**/dist/**",
       "**/.next/**",
       "**/.next-dev/**",
+      "**/.next-e2e/**",
       "**/coverage/**",
       "**/next-env.d.ts",
     ],

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { VideoLibrary } from "../../../components/video/video-library";
 import { useEffect, useState } from "react";
 import {
   ApiError,
@@ -170,6 +171,7 @@ export default function LibraryPage() {
         </Link>
       </header>
 
+      <VideoLibrary />
       <div className="library-toolbar" aria-label="Library filters">
         <div className="library-filter-label">Show</div>
         <div className="library-filters" role="list">
@@ -272,7 +274,9 @@ function LibraryCard({
         <span>{taxonomyLabel(item.idea.languageId)}</span>
       </div>
       <h2>
-        <Link href={`/app/ideas/${encodeURIComponent(item.idea.id)}`}>
+        <Link
+          href={`/app/ideas/${encodeURIComponent(item.idea.id)}${item.assets.some((asset) => asset.assetType === "script") || status === "scripted" ? "/script" : ""}`}
+        >
           {item.idea.title}
         </Link>
       </h2>
@@ -298,9 +302,12 @@ function LibraryCard({
         </label>
         <Link
           className="button button-quiet"
-          href={`/app/ideas/${encodeURIComponent(item.idea.id)}`}
+          href={`/app/ideas/${encodeURIComponent(item.idea.id)}${item.assets.some((asset) => asset.assetType === "script") || status === "scripted" ? "/script" : ""}`}
         >
-          Open & give feedback
+          {item.assets.some((asset) => asset.assetType === "script") ||
+          status === "scripted"
+            ? "Open script"
+            : "Open & give feedback"}
         </Link>
         <button
           className="text-button"

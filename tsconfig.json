@@ -3,6 +3,7 @@
   "references": [
     { "path": "./packages/contracts" },
     { "path": "./packages/ai" },
+    { "path": "./packages/video" },
     { "path": "./apps/api" },
     { "path": "./apps/worker" }
   ]

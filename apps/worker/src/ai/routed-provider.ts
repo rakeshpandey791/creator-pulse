@@ -16,8 +16,11 @@ export class RoutedTextGenerationProvider implements TextGenerationProvider {
     this.name = this.client.name;
   }
   async generate(request: GenerationRequest) {
-    const result = await this.client.request(request.prompt, (value) =>
-      validateScript(value, request),
+    const result = await this.client.request(
+      request.prompt,
+      (value) => validateScript(value, request),
+      2048,
+      { recoverScript: true },
     );
     return { content: result.value, telemetry: result.telemetry };
   }

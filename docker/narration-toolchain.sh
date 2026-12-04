@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+mkdir -p /opt/video/models /tmp/narration-build
+cd /tmp/narration-build
+curl -fsSL https://github.com/ggml-org/whisper.cpp/archive/refs/tags/v1.9.5.tar.gz -o whisper.tar.gz
+printf '%s  %s\n' ff1a9053feb509ff9d7729703355541ae9690073a6b1c40eb692c962e0dc1720 whisper.tar.gz | sha256sum -c -
+tar -xzf whisper.tar.gz
+cmake -S whisper.cpp-1.9.5 -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/video -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_METAL=OFF -DGGML_ACCELERATE=OFF -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_SERVER=OFF
+cmake --build build --target whisper-cli -j2
+cp build/bin/whisper-cli /opt/video/bin/
+cp whisper.cpp-1.9.5/LICENSE /opt/video/source/Whisper-LICENSE
+cp whisper.tar.gz /opt/video/source/
+cp /tmp/narration-toolchain.sh /opt/video/source/narration-build.sh
+curl -fsSL --connect-timeout 30 --max-time 300 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin -o /opt/video/models/ggml-tiny.bin
+printf '%s  %s\n' be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21 /opt/video/models/ggml-tiny.bin | sha256sum -c -
+cp /opt/video/source/Whisper-LICENSE /opt/video/models/LICENSE

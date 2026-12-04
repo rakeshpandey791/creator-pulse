@@ -128,6 +128,10 @@ Stage three distinguishes active rendering, success and failure. Active states s
 
 Retain Paper Canvas, white surfaces, Saffron accent, Geist/Geist Mono, 20px panels, 10px buttons and 44px targets. No stock-photo hero, cinematic AI controls, gradients, neon or oversized headings. State specimens in design screens are references, not simultaneously visible production states.
 
+VID-06 implementation reference (2026-11-14): the six approved Voice/Preview/Export HTML files were retrieved again through Stitch MCP before coding; desktop Voice/Preview and mobile Preview screenshots were inspected directly through the connector, without opening a browser. Preserve the existing document’s palette: Paper Canvas `#F7F5F0`, surface `#FFFFFF`, Charcoal `#20201E`, Graphite `#6F6C66`, border `#E5E1D8`, Saffron `#C97822`. Video display headings use `clamp(28px, 3.2vw, 44px)` and relaxed native-script body text. Desktop Voice uses a 1.3:1 script/recording grid; Preview/Export uses a 0.8:1.2 preview/editor grid. All collapse to one column below 768px. Scoped video styles reuse the existing app shell and leave the approved navigation intact. Pending states animate only opacity/transform and honor reduced motion. Inline mobile actions leave all captions reachable.
+
+Connect every specimen to actual state: no invented studio device name, waveform amplitude, file size, completed phase, render-time promise or “lossless” claim. Caption review is explicit; failed script/language validation uses editable source-script starter captions with a clear manual-review notice. Edits to a new manifest may use a new export allowance; repeat downloads of the same generated file do not. The SVG/PNG preview endpoint reuses the export renderer rather than drawing a competing client-side diagram. Rendered browser alignment and color-contrast checks remain pending in the separately authorized QA window.
+
 - Use CSS Grid and a max-width of 1400px; avoid percentage hacks and uncontrolled full-width content.
 - Desktop uses a compact left navigation rail and an asymmetric content grid.
 - The Today screen gives the featured recommendation the visual majority; supporting ideas use a staggered two-column rhythm.
@@ -141,6 +145,10 @@ Retain Paper Canvas, white surfaces, Saffron accent, Geist/Geist Mono, 20px pane
 - The script workspace must not require horizontal scrolling; hook options become a horizontally scrollable, keyboard-accessible tab row with visible active state.
 
 ## 6. Motion & Interaction
+
+### VID-03 renderer profile
+
+The `saffron-v1` SVG/FFmpeg renderer follows the approved Stitch video preview (`f2c649959b9a4698a617d4f736207f44`): Paper Canvas, Saffron line diagrams, dark Charcoal caption panel with white native-script text, and clear safe margins. It draws the 720×1280 content only; the device bezel and editor controls belong to the later UI. Opening, steps, comparison, timeline and closing templates share geometry/text slots between PNG previews and exports. Text must fit its box at the minimum font size or return an actionable error; no cropping or ellipses. Motion changes diagram transforms/opacity only, with a reduced-motion mode. This initial font profile bundles licensed Noto Sans Devanagari for Latin/Devanagari; unsupported glyph profiles fail explicitly. No fabricated chart values or factual labels are added by templates. This renderer implementation does not replace or regenerate the six approved application screens.
 
 - Default spring feel: stiffness 100, damping 20.
 - Animate only `transform` and `opacity`; do not animate layout dimensions.
@@ -180,3 +188,11 @@ Retain Paper Canvas, white surfaces, Saffron accent, Geist/Geist Mono, 20px pane
 The usage screen is an editorial ledger, not an analytics dashboard: lead with one warm Saffron-tinted balance panel, pair it with a quiet entitlement detail panel, then show a simple border-separated credit movement list. The billing screen uses an asymmetric two-column plan comparison with the paid Creator plan visually featured in the warm surface. Keep checkout states inline and plain-language: “Complete now”, “Waiting for confirmation”, and “Payment did not go through.” Explicitly label mock/manual checkout until a real provider is connected.
 
 Use the existing `#F7F5F0` canvas, `#FFFFFF` surfaces, `#FFF9EE` warm surface, `#20201E` ink, `#6F6C66` muted text, `#E5E1D8` borders and `#C97822` Saffron accent. Credit values and dates use Geist Mono. Below 700px, collapse all panels into one column, retain 44px touch targets, and keep failure or pending payment copy directly beside the affected action.
+
+## VID-08 proposed video design extension
+
+The [VID-08 design system](vid08/DESIGN.md) specifies three-step voice choice, semantic visual composition, readable native-script captions and restrained explanatory motion. New Stitch drafts and the silent renderer sample are awaiting product review. These references do not replace the previously approved video screens until approved; production behavior remains unchanged by VID-08.
+
+## VID-10 renderer and preview behavior
+
+The approved VID-08 motion direction is implemented as saffron-v2, with source-supported registry illustrations and whole-word native text. Objects enter briefly then hold still; labelled objects retain fixed anchors. A transparent native-text foreground and shared local SVG geometry keep animation on audio time without server frame polling. Reduced-motion preview settles the illustration. Existing storyboard videos upgrade only after the secondary Use updated visuals action; old exports remain unchanged. Browser/device visual QA is still pending. Details: [VID-10.md](../engineering/VID-10.md).

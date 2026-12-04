@@ -1,0 +1,8 @@
+{
+  "singleNodeReplicaSetReady": true,
+  "transactionCommitted": true,
+  "grantAndDebitVerified": true,
+  "isolatedTmpfsOnly": true,
+  "noPublishedPorts": true,
+  "existingVolumesUnchanged": true
+}

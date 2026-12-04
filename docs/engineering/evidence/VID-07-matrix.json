@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "recordedAt": "2026-11-14T07:04:49.045Z",
+  "hardware": {
+    "platform": "darwin",
+    "architecture": "arm64",
+    "cpu": "Apple M1",
+    "totalMemoryBytes": 17179869184
+  },
+  "providerConfiguration": {
+    "geminiEnabled": false,
+    "paidApiKeysPresent": false,
+    "providerMode": "mock"
+  },
+  "limitations": [
+    "Sequential synthetic-tone/Devanagari composition controls; not speech recognition or human caption-sync approval",
+    "Resource maxima are the measured command/process-family maximum, not aggregate simultaneous RSS or a hosting SLA",
+    "No browser/device testing; no paid provider calls; no real user media"
+  ],
+  "cases": [
+    {
+      "seconds": 30,
+      "success": true,
+      "wallSeconds": 10.547249875,
+      "peakRssBytes": 188383232,
+      "peakDiskBytes": 48536059,
+      "bytes": 2488407,
+      "sha256": "47c2893e9a162890afca3af4ef22de02fec213537f5d0c9d4bde8a7def93b5a8",
+      "frameCount": 900,
+      "decodedAudioSeconds": 30.016,
+      "maxPreviewError": 2.0343605324074074,
+      "templatesChecked": 5,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "width": 720,
+      "height": 1280,
+      "restoredCopyVerified": true,
+      "artifact": "30/video-30.mp4"
+    },
+    {
+      "seconds": 45,
+      "success": true,
+      "wallSeconds": 14.328263332999999,
+      "peakRssBytes": 183386112,
+      "peakDiskBytes": 72546779,
+      "bytes": 3729164,
+      "sha256": "46dce72956747b68528e5bc5b078b82286cd13acefcde45d01ca8c7d050c0567",
+      "frameCount": 1350,
+      "decodedAudioSeconds": 45.056,
+      "maxPreviewError": 2.023501880787037,
+      "templatesChecked": 5,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "width": 720,
+      "height": 1280,
+      "restoredCopyVerified": true,
+      "artifact": "45/video-45.mp4"
+    },
+    {
+      "seconds": 60,
+      "success": true,
+      "wallSeconds": 18.890107625,
+      "peakRssBytes": 181583872,
+      "peakDiskBytes": 96554454,
+      "bytes": 4771921,
+      "sha256": "28969b846381d36ab724d2d43705b22827e5e089037222400e8eb415ef650102",
+      "frameCount": 1800,
+      "decodedAudioSeconds": 60.032,
+      "maxPreviewError": 2.0251888020833335,
+      "templatesChecked": 5,
+      "videoCodec": "h264",
+      "audioCodec": "aac",
+      "width": 720,
+      "height": 1280,
+      "restoredCopyVerified": true,
+      "artifact": "60/video-60.mp4"
+    }
+  ]
+}

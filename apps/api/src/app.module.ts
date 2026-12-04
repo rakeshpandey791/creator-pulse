@@ -1,3 +1,38 @@
+import { InstagramController } from "./instagram/instagram.controller.js";
+import { InstagramPublishController } from "./instagram/publish.controller.js";
+import { MetaInstagramPublisher } from "./instagram/publish-provider.js";
+import { InstagramPublishing } from "./instagram/publish.service.js";
+import { InstagramPublishRunner } from "./instagram/publish-runner.js";
+import { InstagramPublishRuntime } from "./instagram/publish-runtime.js";
+import {
+  InstagramPublishStore,
+  type InstagramPublishJob,
+} from "./instagram/publish-store.js";
+import { InstagramMediaController } from "./instagram/media-handoff.controller.js";
+import {
+  InstagramMediaHandoff,
+  instagramMediaOrigin,
+  type InstagramMediaGrant,
+} from "./instagram/media-handoff.js";
+import {
+  InstagramService,
+  instagramConfig,
+} from "./instagram/instagram.service.js";
+import {
+  MongoInstagramStore,
+  MemoryInstagramStore,
+} from "./instagram/instagram-store.js";
+import { MetaInstagramProvider } from "./instagram/instagram-provider.js";
+import { SynthesisController } from "./video/synthesis.controller.js";
+import {
+  SynthesisService,
+  localSynthesisProcessor,
+} from "./video/synthesis.service.js";
+import {
+  MongoSynthesisLedger,
+  MemorySynthesisLedger,
+} from "./video/synthesis-store.js";
+import { ElevenLabsSynthesizer, synthesisConfig } from "./video/elevenlabs.js";
 import { Controller, Get, Module } from "@nestjs/common";
 import type {
   IdeaRankingProvider,
@@ -16,6 +51,10 @@ import {
 } from "./creator/creator-profile.service.js";
 import { InMemoryCreatorProfileDependencies } from "./creator/in-memory-creator-repositories.js";
 import { DiscoveryController } from "./discovery/discovery.controller.js";
+import {
+  MongoPilotEvidenceStore,
+  PilotEvidenceService,
+} from "./research/pilot-evidence.service.js";
 import {
   DiscoveryService,
   InMemoryDiscoveryStore,
@@ -80,6 +119,40 @@ import {
   type LocalPulseStore,
 } from "./research/local-pulse.service.js";
 
+import { VideoController } from "./video/video.controller.js";
+import { VideoAccessGuard } from "./video/video-access.guard.js";
+import { VideoJobsEnabledGuard } from "./video/video-jobs-enabled.guard.js";
+import { VideoService } from "./video/video.service.js";
+import { StoryboardPlanner } from "./video/storyboard-planner.js";
+import {
+  InMemoryVideoStore,
+  MongoVideoStore,
+  type VideoStore,
+} from "./video/video-store.js";
+import { LocalMediaStorage, type MediaStorage } from "./video/media-storage.js";
+import { resolve } from "node:path";
+import { isAbsolute } from "node:path";
+import {
+  BullVideoQueue,
+  inspectInstagramExport,
+  LocalVideoStorage,
+  MongoVideoJobData,
+  MongoVideoLedger,
+  VideoJobs,
+  videoPolicyFromEnv,
+  videoStorageConfig,
+  createVideoStorage,
+  verifyVideoStorageSchema,
+} from "@creator-pulse/video";
+import {
+  VideoJobsController,
+  VIDEO_JOBS,
+} from "./video/video-jobs.controller.js";
+
+export const VIDEO_STORE = "VIDEO_STORE";
+export const VIDEO_MEDIA_STORAGE = "VIDEO_MEDIA_STORAGE";
+export const MONGO_CONNECTION = "MONGO_CONNECTION";
+
 export const IDENTITY_REPOSITORIES = "IDENTITY_REPOSITORIES";
 export const PASSWORD_RESET_MAILER = "PASSWORD_RESET_MAILER";
 export const CREATOR_PROFILE_DEPENDENCIES = "CREATOR_PROFILE_DEPENDENCIES";
@@ -107,6 +180,12 @@ export class HealthController {
 
 @Module({
   controllers: [
+    InstagramController,
+    InstagramPublishController,
+    InstagramMediaController,
+    VideoJobsController,
+    VideoController,
+    SynthesisController,
     HealthController,
     IdentityController,
     CreatorProfileController,
@@ -121,14 +200,265 @@ export class HealthController {
   ],
   providers: [
     {
+      provide: InstagramPublishStore,
+      useFactory: (client: MongoClient | null) =>
+        client
+          ? new InstagramPublishStore(
+              client
+                .db(process.env.MONGODB_DB ?? "creatorpulse")
+                .collection<InstagramPublishJob>("instagram_publish_jobs"),
+            )
+          : null,
+      inject: [MONGO_CONNECTION],
+    },
+    {
+      provide: InstagramPublishing,
+      useFactory: (
+        store: InstagramPublishStore | null,
+        videos: VideoService,
+        instagram: InstagramService,
+        handoff: InstagramMediaHandoff | null,
+      ) =>
+        store
+          ? new InstagramPublishing(
+              store,
+              videos,
+              (owner) => instagram.publishAccess(owner),
+              () =>
+                process.env.INSTAGRAM_PUBLISH_ENABLED === "true" &&
+                (!!handoff ||
+                  process.env.INSTAGRAM_UPLOAD_MODE === "resumable") &&
+                !!process.env.REDIS_URL,
+            )
+          : null,
+      inject: [
+        InstagramPublishStore,
+        VideoService,
+        InstagramService,
+        InstagramMediaHandoff,
+      ],
+    },
+    {
+      provide: InstagramPublishRuntime,
+      useFactory: (
+        client: MongoClient | null,
+        store: InstagramPublishStore | null,
+        videos: VideoService,
+        instagram: InstagramService,
+        handoff: InstagramMediaHandoff | null,
+      ) => {
+        const redis = process.env.REDIS_URL;
+        if (
+          !client ||
+          !store ||
+          !redis ||
+          process.env.INSTAGRAM_ENABLED !== "true" ||
+          (!handoff &&
+            process.env.INSTAGRAM_UPLOAD_MODE !== "resumable" &&
+            process.env.INSTAGRAM_PUBLISH_ENABLED !== "true")
+        )
+          return null;
+        const owners = new MongoVideoJobData(
+          client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+        );
+        const runner = new InstagramPublishRunner(
+          store,
+          videos,
+          handoff,
+          async (owner) =>
+            (await owners.ownerActive(owner))
+              ? instagram.publishAccess(owner)
+              : null,
+          new MetaInstagramPublisher(),
+          () =>
+            process.env.INSTAGRAM_PUBLISH_ENABLED === "true" &&
+            (!!handoff || process.env.INSTAGRAM_UPLOAD_MODE === "resumable"),
+          Date.now,
+          undefined,
+          process.env.INSTAGRAM_UPLOAD_MODE === "resumable",
+        );
+        return new InstagramPublishRuntime(redis, store, runner);
+      },
+      inject: [
+        MONGO_CONNECTION,
+        InstagramPublishStore,
+        VideoService,
+        InstagramService,
+        InstagramMediaHandoff,
+      ],
+    },
+    {
+      provide: InstagramMediaHandoff,
+      useFactory: (
+        client: MongoClient | null,
+        videos: VideoService,
+        instagram: InstagramService,
+        publishing: InstagramPublishStore | null,
+      ) => {
+        if (!client || process.env.INSTAGRAM_ENABLED !== "true") return null;
+        const origin = instagramMediaOrigin(process.env.INSTAGRAM_MEDIA_ORIGIN);
+        if (!origin) return null;
+        const db = client.db(process.env.MONGODB_DB ?? "creatorpulse");
+        const jobs = new MongoVideoJobData(db);
+        return new InstagramMediaHandoff(
+          db.collection<InstagramMediaGrant>("instagram_media_grants"),
+          videos,
+          (owner) => jobs.ownerActive(owner),
+          (owner) => instagram.handoffDestination(owner),
+          origin,
+          (bytes) =>
+            inspectInstagramExport(
+              bytes,
+              process.env.VIDEO_FFPROBE_PATH ?? "ffprobe",
+            ),
+          Date.now,
+          (binding) =>
+            publishing?.permitsMedia(binding) ?? Promise.resolve(false),
+        );
+      },
+      inject: [
+        MONGO_CONNECTION,
+        VideoService,
+        InstagramService,
+        InstagramPublishStore,
+      ],
+    },
+    {
+      provide: InstagramService,
+      useFactory: (client: MongoClient | null) => {
+        const config = instagramConfig(process.env);
+        if (config && !client)
+          throw new Error("Instagram connection requires durable MongoDB.");
+        return new InstagramService(
+          client
+            ? new MongoInstagramStore(
+                client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+              )
+            : new MemoryInstagramStore(),
+          config ? new MetaInstagramProvider(config) : null,
+          config,
+        );
+      },
+      inject: [MONGO_CONNECTION],
+    },
+    {
+      provide: VIDEO_JOBS,
+      useFactory: (client: MongoClient | null) => {
+        const storageConfig = videoStorageConfig();
+        const root = process.env.VIDEO_MEDIA_ROOT;
+        if (
+          process.env.VIDEO_JOBS_ENABLED !== "true" ||
+          !client ||
+          !process.env.REDIS_URL ||
+          !root ||
+          !isAbsolute(root)
+        )
+          return null;
+        return new VideoJobs(
+          new MongoVideoLedger(
+            client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+          ),
+          new MongoVideoJobData(
+            client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+          ),
+          storageConfig.provider === "r2"
+            ? createVideoStorage(
+                client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+              )
+            : new LocalVideoStorage(root),
+          new BullVideoQueue(process.env.REDIS_URL),
+          videoPolicyFromEnv(),
+        );
+      },
+      inject: [MONGO_CONNECTION],
+    },
+    VideoAccessGuard,
+    VideoJobsEnabledGuard,
+    {
+      provide: VIDEO_STORE,
+      useFactory: (client: MongoClient | null): VideoStore =>
+        client
+          ? new MongoVideoStore(
+              client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+            )
+          : new InMemoryVideoStore(),
+      inject: [MONGO_CONNECTION],
+    },
+    {
+      provide: VIDEO_MEDIA_STORAGE,
+      useFactory: async (client: MongoClient | null): Promise<MediaStorage> => {
+        const config = videoStorageConfig();
+        if (config.provider === "r2") {
+          if (!client) throw new Error("R2 video storage requires MongoDB");
+          const db = client.db(process.env.MONGODB_DB ?? "creatorpulse");
+          await verifyVideoStorageSchema(db);
+          return createVideoStorage(db);
+        }
+        return new LocalMediaStorage(
+          resolve(process.env.VIDEO_MEDIA_ROOT ?? ".video-media"),
+        );
+      },
+      inject: [MONGO_CONNECTION],
+    },
+    {
+      provide: VideoService,
+      useFactory: (
+        store: VideoStore,
+        generations: GenerationStore,
+        storage: MediaStorage,
+      ) =>
+        new VideoService(
+          store,
+          generations,
+          storage,
+          undefined,
+          new StoryboardPlanner(store),
+        ),
+      inject: [VIDEO_STORE, GENERATION_STORE, VIDEO_MEDIA_STORAGE],
+    },
+    {
+      provide: SynthesisService,
+      useFactory: (
+        client: MongoClient | null,
+        videos: VideoService,
+        store: VideoStore,
+        storage: MediaStorage,
+      ) => {
+        const config = synthesisConfig();
+        if (!client) config.enabled = false;
+        return new SynthesisService(
+          videos,
+          store,
+          storage,
+          client
+            ? new MongoSynthesisLedger(
+                client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+              )
+            : new MemorySynthesisLedger(),
+          new ElevenLabsSynthesizer(config),
+          config,
+          localSynthesisProcessor(),
+        );
+      },
+      inject: [
+        MONGO_CONNECTION,
+        VideoService,
+        VIDEO_STORE,
+        VIDEO_MEDIA_STORAGE,
+      ],
+    },
+    { provide: MONGO_CONNECTION, useFactory: connectMongo },
+    {
       provide: COMMERCIAL_STORE,
-      useFactory: async (): Promise<CommercialStore> => {
-        const client = await connectMongo();
+      useFactory: async (
+        client: MongoClient | null,
+      ): Promise<CommercialStore> => {
         if (!client) return new InMemoryCommercialStore();
         return new MongoCommercialStore(
           client.db(process.env.MONGODB_DB ?? "creatorpulse"),
         );
       },
+      inject: [MONGO_CONNECTION],
     },
     {
       provide: CommercialService,
@@ -141,14 +471,16 @@ export class HealthController {
     },
     {
       provide: SAFETY_REPORT_STORE,
-      useFactory: async (): Promise<SafetyReportStore> => {
-        const client = await connectMongo();
+      useFactory: async (
+        client: MongoClient | null,
+      ): Promise<SafetyReportStore> => {
         if (!client) return new InMemorySafetyReportStore();
         return createMongoSafetyReportStore(
           client,
           process.env.MONGODB_DB ?? "creatorpulse",
         );
       },
+      inject: [MONGO_CONNECTION],
     },
     {
       provide: SafetyService,
@@ -157,13 +489,16 @@ export class HealthController {
     },
     {
       provide: GENERATION_STORE,
-      useFactory: async (): Promise<GenerationStore> => {
-        const client = await connectMongo();
-        if (!client) return new InMemoryGenerationStore();
+      useFactory: async (
+        client: MongoClient | null,
+        discovery: DiscoveryStore,
+      ): Promise<GenerationStore> => {
+        if (!client) return new InMemoryGenerationStore(undefined, discovery);
         return new MongoGenerationStore(
           client.db(process.env.MONGODB_DB ?? "creatorpulse"),
         );
       },
+      inject: [MONGO_CONNECTION, DISCOVERY_STORE],
     },
     {
       provide: GENERATION_QUEUE,
@@ -186,6 +521,7 @@ export class HealthController {
         queue: GenerationQueue,
         provider: TextGenerationProvider,
         commercial: CommercialService,
+        pilotEvidence: PilotEvidenceService | null,
       ) => {
         const service = new GenerationService(
           store,
@@ -193,6 +529,8 @@ export class HealthController {
           provider,
           undefined,
           commercial,
+          undefined,
+          pilotEvidence,
         );
         if (queue instanceof InMemoryGenerationQueue)
           queue.register((job) => service.process(job));
@@ -203,12 +541,14 @@ export class HealthController {
         GENERATION_QUEUE,
         GENERATION_PROVIDER,
         CommercialService,
+        PilotEvidenceService,
       ],
     },
     {
       provide: IDENTITY_REPOSITORIES,
-      useFactory: async (): Promise<IdentityRepositories> => {
-        const client = await connectMongo();
+      useFactory: async (
+        client: MongoClient | null,
+      ): Promise<IdentityRepositories> => {
         if (!client) {
           const memory = new InMemoryIdentityRepositories();
           return {
@@ -228,11 +568,13 @@ export class HealthController {
           auditLogs: repositories.auditLogs,
         };
       },
+      inject: [MONGO_CONNECTION],
     },
     {
       provide: CREATOR_PROFILE_DEPENDENCIES,
-      useFactory: async (): Promise<CreatorProfileDependencies> => {
-        const client = await connectMongo();
+      useFactory: async (
+        client: MongoClient | null,
+      ): Promise<CreatorProfileDependencies> => {
         if (!client) return new InMemoryCreatorProfileDependencies();
         const repositories = createMongoRepositories(
           client.db(process.env.MONGODB_DB ?? "creatorpulse"),
@@ -244,6 +586,7 @@ export class HealthController {
           platforms: repositories.platforms,
         };
       },
+      inject: [MONGO_CONNECTION],
     },
     {
       provide: CreatorProfileService,
@@ -253,13 +596,15 @@ export class HealthController {
     },
     {
       provide: LOCAL_PULSE_STORE,
-      useFactory: async (): Promise<LocalPulseStore> => {
-        const client = await connectMongo();
+      useFactory: async (
+        client: MongoClient | null,
+      ): Promise<LocalPulseStore> => {
         if (!client) return new InMemoryLocalPulseStore();
         return new MongoLocalPulseStore(
           client.db(process.env.MONGODB_DB ?? "creatorpulse"),
         );
       },
+      inject: [MONGO_CONNECTION],
     },
     {
       provide: LocalPulseService,
@@ -269,28 +614,57 @@ export class HealthController {
     },
     {
       provide: DISCOVERY_STORE,
-      useFactory: async (): Promise<DiscoveryStore> => {
-        const client = await connectMongo();
+      useFactory: async (
+        client: MongoClient | null,
+      ): Promise<DiscoveryStore> => {
         if (!client) return new InMemoryDiscoveryStore();
         return new MongoDiscoveryStore(
           client.db(process.env.MONGODB_DB ?? "creatorpulse"),
         );
       },
+      inject: [MONGO_CONNECTION],
     },
     {
       provide: "FEEDBACK_STORE",
-      useFactory: async (): Promise<FeedbackStore> => {
-        const client = await connectMongo();
+      useFactory: async (
+        client: MongoClient | null,
+      ): Promise<FeedbackStore> => {
         if (!client) return new InMemoryFeedbackStore();
         return new MongoFeedbackStore(
           client.db(process.env.MONGODB_DB ?? "creatorpulse"),
         );
       },
+      inject: [MONGO_CONNECTION],
     },
     {
       provide: FeedbackService,
       useFactory: (store: FeedbackStore) => new FeedbackService(store),
       inject: ["FEEDBACK_STORE"],
+    },
+    {
+      provide: PilotEvidenceService,
+      useFactory: (
+        client: MongoClient | null,
+        profiles: CreatorProfileService,
+      ) => {
+        const creatorIds = new Set(
+          (process.env.RAG_PILOT_CREATOR_IDS ?? "")
+            .split(",")
+            .map((id) => id.trim())
+            .filter(Boolean),
+        );
+        if (!creatorIds.size) return null;
+        return new PilotEvidenceService(
+          creatorIds,
+          profiles,
+          client
+            ? new MongoPilotEvidenceStore(
+                client.db(process.env.MONGODB_DB ?? "creatorpulse"),
+              )
+            : null,
+        );
+      },
+      inject: [MONGO_CONNECTION, CreatorProfileService],
     },
     {
       provide: DiscoveryService,
@@ -299,12 +673,21 @@ export class HealthController {
         profiles: CreatorProfileService,
         ideaRanking: IdeaRankingProvider,
         ideaGeneration: IdeaGenerationProvider,
-      ) => new DiscoveryService(store, profiles, ideaRanking, ideaGeneration),
+        pilotEvidence: PilotEvidenceService | null,
+      ) =>
+        new DiscoveryService(
+          store,
+          profiles,
+          ideaRanking,
+          ideaGeneration,
+          pilotEvidence,
+        ),
       inject: [
         DISCOVERY_STORE,
         CreatorProfileService,
         IDEA_RANKING_PROVIDER,
         IDEA_GENERATION_PROVIDER,
+        PilotEvidenceService,
       ],
     },
     {
