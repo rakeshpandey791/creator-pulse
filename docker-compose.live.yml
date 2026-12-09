@@ -1,0 +1,158 @@
+name: reelrahi-live
+
+services:
+  proxy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      PUBLIC_WEB_HOST: ${PUBLIC_WEB_HOST:?Set PUBLIC_WEB_HOST}
+      PUBLIC_API_HOST: ${PUBLIC_API_HOST:?Set PUBLIC_API_HOST}
+    volumes:
+      - ./docker/Caddyfile.live:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+
+  web:
+    image: reelrahi-web:${LIVE_IMAGE_TAG:?Set LIVE_IMAGE_TAG}
+    build:
+      context: .
+      target: web
+      args:
+        LIVE_BUILD: "true"
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL}
+    environment:
+      NODE_ENV: production
+      WEB_PORT: "3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:3000/",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  api:
+    image: reelrahi-api:${LIVE_IMAGE_TAG:?Set LIVE_IMAGE_TAG}
+    build:
+      context: .
+      target: api
+      args:
+        LIVE_BUILD: "true"
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL}
+    env_file: ${LIVE_ENV_FILE:?Set LIVE_ENV_FILE}
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      API_PORT: "3001"
+      LIVE_DEPLOYMENT: "true"
+      PUBLIC_WEB_HOST: ${PUBLIC_WEB_HOST:?Set PUBLIC_WEB_HOST}
+      PUBLIC_API_HOST: ${PUBLIC_API_HOST:?Set PUBLIC_API_HOST}
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL}
+      VIDEO_MEDIA_ROOT: /workspace/video-media
+    command:
+      [
+        "sh",
+        "-c",
+        "node scripts/live-config.mjs api && exec npm run start --workspace @creator-pulse/api",
+      ]
+    volumes:
+      - video-scratch:/workspace/video-media
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:3001/v1/health",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    image: reelrahi-worker:${LIVE_IMAGE_TAG:?Set LIVE_IMAGE_TAG}
+    build:
+      context: .
+      target: worker
+      args:
+        LIVE_BUILD: "true"
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Set NEXT_PUBLIC_API_URL}
+        TOOLCHAIN_BUILD_JOBS: ${TOOLCHAIN_BUILD_JOBS:-2}
+    env_file: ${LIVE_ENV_FILE:?Set LIVE_ENV_FILE}
+    environment:
+      NODE_ENV: production
+      GENERATION_API_URL: http://api:3001
+      VIDEO_MEDIA_ROOT: /workspace/video-media
+    command:
+      [
+        "sh",
+        "-c",
+        "rm -f /tmp/creator-pulse-worker-ready && node scripts/live-config.mjs worker && exec npm run start --workspace @creator-pulse/worker",
+      ]
+    volumes:
+      - video-scratch:/workspace/video-media
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/creator-pulse-worker-ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    user: "999:1000"
+    env_file: ${LIVE_REDIS_ENV_FILE:?Set LIVE_REDIS_ENV_FILE}
+    command:
+      - sh
+      - -ec
+      - |
+        case "$${REDIS_PASSWORD:-}" in
+          *[!A-Za-z0-9_-]*|'') echo 'Invalid Redis password' >&2; exit 1 ;;
+        esac
+        [ "$${#REDIS_PASSWORD}" -ge 32 ] || { echo 'Redis password is too short' >&2; exit 1; }
+        umask 077
+        printf 'appendonly yes\nrequirepass %s\n' "$$REDIS_PASSWORD" > /run/reelrahi-redis/redis.conf
+        exec redis-server /run/reelrahi-redis/redis.conf
+    tmpfs:
+      - /run/reelrahi-redis:mode=0700,uid=999,gid=1000
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  caddy-data:
+  caddy-config:
+  redis-data:
+  video-scratch:

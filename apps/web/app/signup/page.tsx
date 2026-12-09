@@ -1,21 +1,17 @@
 import Link from "next/link";
 import { AuthForm } from "../../components/auth-form";
+import { Brand } from "../../components/brand";
 
 export default function SignupPage() {
   return (
     <main className="site-shell">
       <nav className="nav">
-        <Link className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">
-            CP
-          </span>
-          CreatorPulse
-        </Link>
+        <Brand />
       </nav>
       <section className="auth-layout">
         <div className="auth-card">
           <div className="eyebrow">Start with context</div>
-          <h2>Your next good idea starts here.</h2>
+          <h1>Your next good idea starts here.</h1>
           <p className="helper">
             A few quick details help us make your first signal useful.
           </p>

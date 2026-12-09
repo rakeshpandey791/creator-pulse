@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ApiError, authApi } from "../../lib/api";
+import { Brand } from "../../components/brand";
 
 export default function RecoverPage() {
   const [email, setEmail] = useState("");
@@ -31,17 +32,12 @@ export default function RecoverPage() {
   return (
     <main className="site-shell">
       <nav className="nav">
-        <Link className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">
-            CP
-          </span>
-          CreatorPulse
-        </Link>
+        <Brand />
       </nav>
       <section className="auth-layout">
         <div className="auth-card">
           <div className="eyebrow">Account recovery</div>
-          <h2>Back to making.</h2>
+          <h1>Back to making.</h1>
           <p className="helper">
             Enter your email and we’ll send a secure reset link if there’s an
             account.

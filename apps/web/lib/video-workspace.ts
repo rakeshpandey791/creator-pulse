@@ -159,7 +159,7 @@ export function videoError(error: unknown) {
     ? error.message
     : "Your video could not be loaded. Please try again.";
 }
-export function downloadBlob(blob: Blob, filename = "creatorpulse-video.mp4") {
+export function downloadBlob(blob: Blob, filename = "reelrahi-video.mp4") {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

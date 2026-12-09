@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, authApi } from "../../lib/api";
+import { Brand } from "../../components/brand";
 
 export default function ResetPasswordPage() {
   const [token, setToken] = useState("");
@@ -48,17 +49,12 @@ export default function ResetPasswordPage() {
   return (
     <main className="site-shell">
       <nav className="nav">
-        <Link className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">
-            CP
-          </span>
-          CreatorPulse
-        </Link>
+        <Brand />
       </nav>
       <section className="auth-layout">
         <div className="auth-card">
           <div className="eyebrow">Account recovery</div>
-          <h2>Choose a new password.</h2>
+          <h1>Choose a new password.</h1>
           {complete ? (
             <>
               <p className="success" role="status">

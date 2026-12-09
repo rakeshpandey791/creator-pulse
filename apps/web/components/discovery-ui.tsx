@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getLanguage } from "@creator-pulse/contracts";
+import { Brand } from "./brand";
+import { nicheOptions, platformOptions } from "../lib/profile-options";
 import {
   ApiError,
   authApi,
@@ -147,12 +149,7 @@ export function DiscoveryShell({
   return (
     <main className="discovery-shell">
       <aside className="discovery-rail">
-        <Link className="brand" href="/app">
-          <span className="brand-mark" aria-hidden="true">
-            CP
-          </span>
-          CreatorPulse
-        </Link>
+        <Brand href="/app" />
         <Link className="rail-primary" href="/app?compose=1">
           <svg
             width="18"
@@ -236,7 +233,6 @@ export function DiscoveryShell({
           <button
             className="profile-button"
             type="button"
-            aria-label="Edit creative context"
             onClick={() => router.push("/onboarding")}
           >
             <span className="profile-avatar" aria-hidden="true">
@@ -246,11 +242,15 @@ export function DiscoveryShell({
               <strong>{accountName}</strong>
               <small>{accountFocus}</small>
             </span>
+            <span className="sr-only">, edit creative context</span>
           </button>
         </div>
       </aside>
       <section className="discovery-main">
         <header className="discovery-topbar">
+          <div className="mobile-shell-brand">
+            <Brand href="/app" />
+          </div>
           <Link className="topbar-search" href="/app/explore">
             <span aria-hidden="true">⌕</span>
             Search hooks, niches, or signals...
@@ -307,20 +307,10 @@ export function DiscoveryShell({
   );
 }
 
-const taxonomyLabels: Record<string, string> = {
-  "5f4e5c8b-3f7b-4f2a-9b31-000000000001": "Fitness",
-  "5f4e5c8b-3f7b-4f2a-9b31-000000000002": "Food",
-  "5f4e5c8b-3f7b-4f2a-9b31-000000000003": "Comedy",
-  "5f4e5c8b-3f7b-4f2a-9b31-000000000004": "Personal finance",
-  "5f4e5c8b-3f7b-4f2a-9b31-000000000005": "Beauty",
-  "5f4e5c8b-3f7b-4f2a-9b31-000000000006": "Education",
-  "6f4e5c8b-3f7b-4f2a-9b31-000000000001": "Hindi",
-  "6f4e5c8b-3f7b-4f2a-9b31-000000000002": "Hinglish",
-  "6f4e5c8b-3f7b-4f2a-9b31-000000000003": "English",
-  "7f4e5c8b-3f7b-4f2a-9b31-000000000001": "Instagram",
-  "7f4e5c8b-3f7b-4f2a-9b31-000000000002": "YouTube",
-  "7f4e5c8b-3f7b-4f2a-9b31-000000000003": "Facebook",
-};
+const taxonomyLabels: Record<string, string> = Object.fromEntries([
+  ...nicheOptions,
+  ...platformOptions,
+]);
 
 export function taxonomyLabel(value: string) {
   return (
@@ -443,9 +433,11 @@ export function ScoreBreakdown({ score }: { score: DiscoveryScore | null }) {
 export function IdeaCardView({
   idea,
   featured = false,
+  onDismiss,
 }: {
   idea: IdeaCard;
   featured?: boolean;
+  onDismiss?: (id: string) => void;
 }) {
   const [saved, setSaved] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -462,7 +454,10 @@ export function IdeaCardView({
     try {
       await discoveryApi.action(token, idea.id, action);
       if (action === "save") setSaved(true);
-      else setDismissed(true);
+      else {
+        setDismissed(true);
+        onDismiss?.(idea.id);
+      }
     } catch (cause) {
       setActionError(
         cause instanceof ApiError
@@ -482,67 +477,35 @@ export function IdeaCardView({
     window.location.href = `/app/ideas/${encodeURIComponent(idea.id)}/script`;
   }
   if (dismissed) return null;
+  const coverageLabel = idea.starter
+    ? "Starter idea"
+    : (idea.score?.label ??
+      (idea.coverage.sourceCount ? "Research-backed idea" : "Idea to try"));
   if (featured) {
     return (
       <article className="idea-card idea-card-featured">
         <div className="idea-card-featured-score">
-          <span className="opportunity-badge">
-            {idea.score?.label ?? "Research signal"}
-          </span>
-          <div className="featured-score-number">
-            {idea.score ? Math.round(idea.score.overallScore) : "—"}
-            {idea.score && (
-              <small>
-                /100 <span>potential</span>
-              </small>
-            )}
-          </div>
-          <div
-            className="score-meter"
-            aria-label={
-              idea.score
-                ? `${idea.score.label}, ${Math.round(idea.score.overallScore)} out of 100`
-                : "Score pending"
-            }
-          >
-            <span
-              style={{
-                width: `${Math.min(100, Math.max(0, idea.score?.overallScore ?? 0))}%`,
-              }}
-            />
-          </div>
+          <span className="opportunity-badge">{coverageLabel}</span>
           {idea.score && (
-            <dl className="featured-dimensions">
-              <div>
-                <dt>Audience demand</dt>
-                <dd>High</dd>
-              </div>
-              <div>
-                <dt>Format saturation</dt>
-                <dd>Low</dd>
-              </div>
-              <div>
-                <dt>Hook velocity</dt>
-                <dd>
-                  {Math.round(idea.score.dimensions.trendMomentum.value)}/10
-                </dd>
-              </div>
-              <div>
-                <dt>Execution effort</dt>
-                <dd>~25 min</dd>
-              </div>
-            </dl>
+            <div className="featured-score-number">
+              {Math.round(idea.score.overallScore)}
+              <small>/100</small>
+            </div>
           )}
           <div className="featured-source">
-            Based on {idea.coverage.signalCount || 0} public signals
+            {idea.starter
+              ? "An evergreen prompt for your chosen niche and language."
+              : (idea.score?.coverage.caveat ??
+                (idea.coverage.sourceCount
+                  ? "Supporting sources are available in the idea."
+                  : "No supporting sources are available."))}
           </div>
         </div>
         <div className="idea-card-body idea-card-featured-body">
           <div className="idea-context">
             <span>{taxonomyLabel(idea.nicheId)}</span>
             <span>{taxonomyLabel(idea.languageId)}</span>
-            <span>{taxonomyLabel(idea.platformId)} reels</span>
-            <span className="positive-chip">Low competition</span>
+            <span>{taxonomyLabel(idea.platformId)}</span>
           </div>
           <h2>
             <Link href={`/app/ideas/${encodeURIComponent(idea.id)}`}>
@@ -550,10 +513,10 @@ export function IdeaCardView({
             </Link>
           </h2>
           <div className="editorial-rationale">
-            <span className="section-kicker">Editorial rationale</span>
-            <p>{idea.reason ?? idea.summary}</p>
+            <span className="section-kicker">How to film it</span>
+            <p>{idea.filmingDirection ?? idea.summary}</p>
           </div>
-          <p className="idea-summary">{idea.summary}</p>
+          {idea.reason && <p className="idea-summary">{idea.reason}</p>}
           <div className="idea-actions">
             <Link
               className="button button-primary"
@@ -604,11 +567,11 @@ export function IdeaCardView({
         <span>
           {idea.origin === "generated_variant"
             ? "AI-generated idea"
-            : (idea.score?.label ?? "Research signal")}
+            : coverageLabel}
         </span>
-        {(idea.origin !== "generated_variant" || idea.score) && (
+        {idea.score && (
           <span className="idea-card-index">
-            {idea.score ? `${Math.round(idea.score.overallScore)}/100` : "—"}
+            {Math.round(idea.score.overallScore)}/100
           </span>
         )}
       </div>
@@ -627,9 +590,7 @@ export function IdeaCardView({
         </h2>
         <p>{idea.summary}</p>
         {idea.reason && <p className="idea-reason">{idea.reason}</p>}
-        {(idea.origin !== "generated_variant" || idea.score) && (
-          <ScoreSummary score={idea.score} />
-        )}
+        {idea.score && <ScoreSummary score={idea.score} />}
         <div className="idea-actions">
           <Link
             className="text-action"

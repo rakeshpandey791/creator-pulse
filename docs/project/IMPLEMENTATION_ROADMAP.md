@@ -140,3 +140,15 @@ See [PRD §20](../product/PRD.md#20-evidence-backed-creation-pilot-p1), [depende
 ## Instagram Reels publishing Phase 1
 
 P1 additive release. Assign IGP-01 first to verify Meta access, renderer compatibility and temporary delivery. On go, assign IGP-02 through IGP-06 one at a time with independent review and task-appropriate QA. IGP-07 opens external creator access after platform approval and video release readiness. The managed-account test comes first. The RAG creator study can run independently. [Phase 1 design](../engineering/INSTAGRAM_REELS_PHASE1.md) · [tracker](TASK.md#instagram-reels-publishing-phase-1).
+
+## Creator experience quality
+
+Prioritize Today recovery and Explore relevance. Then benchmark and improve scripts before prototyping visuals against a stable approved script and narration. Use the reviewed prototype to guide renderer work. Validate the integrated journey at the end. Each task gets independent review and task-appropriate QA. [Quality plan](../engineering/CREATOR_EXPERIENCE_QUALITY.md) · [tracker](TASK.md#creator-experience-quality).
+
+## ReelRahi branding
+
+The owner selected ReelRahi and reelrahi.com and requested branding first. Audit the existing public surfaces and compatibility boundaries, then create the visual identity, update the product, prepare the domain/provider transition and validate existing-user continuity. Assign BRAND-01 first. [Plan](../product/REELRAHI_REBRAND_PLAN.md) · [tracker](TASK.md#reelrahi-branding).
+
+## ReelRahi production launch
+
+Plan reviewed before implementation. LIVE-01 decides cohort, hosting and budget, followed by production configuration, data and restore, media, mail/providers, staging and a separate production activation. Existing branding, storage and release evidence are inputs. [Launch plan](../engineering/REELRAHI_LAUNCH_PLAN.md) · [tracker](TASK.md#reelrahi-production-launch).

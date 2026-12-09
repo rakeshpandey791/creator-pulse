@@ -147,6 +147,8 @@ export type IdeaCard = {
   nicheId: string;
   score: DiscoveryScore | null;
   reason?: string;
+  starter?: boolean;
+  filmingDirection?: string;
   coverage: {
     sourceCount: number;
     signalCount: number;
@@ -160,11 +162,17 @@ export type DiscoveryFeed = {
   items: IdeaCard[];
   nextCursor: string | null;
   fallback: {
-    kind: "none" | "no_candidates" | "no_eligible_candidates";
+    kind:
+      "none" | "no_candidates" | "no_eligible_candidates" | "profile_required";
     message: string | null;
   };
   rankingVersion: string;
   profileVersion: number;
+  context?: {
+    nicheIds: string[];
+    platformIds: string[];
+    languageIds: string[];
+  };
 };
 
 export type IdeaDetail = IdeaCard & {
@@ -532,7 +540,15 @@ export const discoveryApi = {
     }),
   search: (
     accessToken: string,
-    params: { q?: string; limit?: number; cursor?: string } = {},
+    params: {
+      q?: string;
+      limit?: number;
+      cursor?: string;
+      languageId?: string;
+      platformId?: string;
+      nicheId?: string;
+      refresh?: string;
+    } = {},
   ) =>
     request<{ items: IdeaCard[]; nextCursor: string | null; query: string }>(
       `/ideas/search${queryString(params)}`,

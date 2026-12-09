@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
+  <title id="title">ReelRahi proposed social preview</title><desc id="desc">A warm editorial preview for a creator video tool.</desc>
+  <rect width="1200" height="630" fill="#F7F5F0"/>
+  <rect x="68" y="64" width="56" height="56" rx="15" fill="#9B431D"/>
+  <path d="M83 104V86c0-5 4-9 9-9h2c7 0 12 4 12 9 0 5-4 8-10 8h-5m4 0c6 0 9 5 13 11" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M108 80v12l9-6z" fill="#fff"/>
+  <text x="142" y="103" font-family="Geist,Arial,sans-serif" font-size="38" font-weight="700" fill="#20201E">ReelRahi</text>
+  <text x="70" y="244" font-family="Geist,Arial,sans-serif" font-size="62" font-weight="700" fill="#20201E" letter-spacing="-2">Your ideas.</text>
+  <text x="70" y="320" font-family="Geist,Arial,sans-serif" font-size="62" font-weight="700" fill="#20201E" letter-spacing="-2">Your voice.</text>
+  <text x="70" y="396" font-family="Geist,Arial,sans-serif" font-size="62" font-weight="700" fill="#9B431D" letter-spacing="-2">Your next reel.</text>
+  <text x="72" y="495" font-family="Geist,Arial,sans-serif" font-size="24" fill="#665F59">Make short videos in your language.</text>
+  <text x="72" y="553" font-family="Geist,Arial,sans-serif" font-size="19" font-weight="600" fill="#9B431D">reelrahi.com</text>
+  <rect x="820" y="85" width="260" height="460" rx="32" fill="#20201E"/>
+  <rect x="834" y="99" width="232" height="432" rx="21" fill="#F5E8DE"/>
+  <rect x="858" y="130" width="184" height="206" rx="18" fill="#FFFFFF"/>
+  <path d="M883 282h35v-50h34v-45h35v-22h26" fill="none" stroke="#9B431D" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="883" cy="282" r="7" fill="#9B431D"/><circle cx="1013" cy="165" r="7" fill="#9B431D"/>
+  <rect x="858" y="364" width="184" height="88" rx="12" fill="#20201E"/>
+  <text x="950" y="399" text-anchor="middle" font-family="Noto Sans Devanagari,sans-serif" font-size="19" fill="#FFFFFF">छोटे कदम,</text>
+  <text x="950" y="429" text-anchor="middle" font-family="Noto Sans Devanagari,sans-serif" font-size="19" fill="#FFFFFF">बड़ी सीख।</text>
+  <path d="M938 485v-22l19 11z" fill="#9B431D"/>
+</svg>

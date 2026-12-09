@@ -431,7 +431,7 @@ describe("AI-05 shared Groq-first routing", () => {
     for (const [, init] of fetcher.mock.calls) {
       expect(init?.body).toContain("binary search in DSA");
       expect(init?.body).not.toContain("Calendar Audit");
-      expect(init?.body).not.toContain("Fitness creators");
+      expect(init?.body).toContain("Fitness creators");
     }
   });
 

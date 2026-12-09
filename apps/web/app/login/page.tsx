@@ -1,21 +1,17 @@
 import Link from "next/link";
 import { AuthForm } from "../../components/auth-form";
+import { Brand } from "../../components/brand";
 
 export default function LoginPage() {
   return (
     <main className="site-shell">
       <nav className="nav">
-        <Link className="brand" href="/">
-          <span className="brand-mark" aria-hidden="true">
-            CP
-          </span>
-          CreatorPulse
-        </Link>
+        <Brand />
       </nav>
       <section className="auth-layout">
         <div className="auth-card">
           <div className="eyebrow">Welcome back</div>
-          <h2>Pick up your signal.</h2>
+          <h1>Welcome back.</h1>
           <p className="helper">
             Sign in to keep your ideas and audience context close.
           </p>

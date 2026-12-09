@@ -49,6 +49,7 @@ export class DiscoveryController {
         languageId: query.languageId,
         platformId: query.platformId,
         nicheId: query.nicheId,
+        refresh: query.refresh === "true",
       },
       user.id,
     );

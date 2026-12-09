@@ -320,8 +320,9 @@ function LibraryCard({
       </div>
       {status === "published" && (
         <p className="library-manual-note">
-          Published is a manual progress marker; CreatorPulse does not publish
-          for you.
+          This status is set manually and doesn’t confirm an Instagram post.
+          Check your video’s Instagram sharing status for posts made through
+          ReelRahi.
         </p>
       )}
     </article>

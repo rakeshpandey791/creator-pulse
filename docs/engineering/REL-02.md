@@ -1,5 +1,11 @@
 # REL-02 backup, restore and operations runbook
 
+> **Not a production-ready restore procedure:** The legacy `npm run backup:*`
+> commands below target the default local Compose MongoDB and the restore uses
+> `--drop`. They must not be used against production or assumed to restore
+> into an isolated database. See [LIVE-03](LIVE-03_PERSISTENCE_RECOVERY.md).
+> Production backup retention and restore remain to be configured and verified.
+
 This runbook protects CreatorPulse before production data is accepted. MongoDB
 is the system of record. Redis contains queues, rate limits and cache state;
 its snapshot is retained for recovery evidence, but queue jobs are replayed

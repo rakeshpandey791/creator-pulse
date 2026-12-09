@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Brand } from "../../components/brand";
 import { LANGUAGE_CATALOG } from "@creator-pulse/contracts";
 import {
   ApiError,
@@ -139,6 +140,9 @@ export default function OnboardingPage() {
   if (done)
     return (
       <main className="site-shell">
+        <nav className="nav" aria-label="Home">
+          <Brand />
+        </nav>
         <section className="auth-layout">
           <div className="auth-card">
             <div className="eyebrow">You’re all set</div>
@@ -151,7 +155,7 @@ export default function OnboardingPage() {
               className="button button-primary"
               onClick={() => router.push("/app")}
             >
-              Explore CreatorPulse →
+              Explore ReelRahi →
             </button>
           </div>
         </section>
@@ -159,6 +163,9 @@ export default function OnboardingPage() {
     );
   return (
     <main className="site-shell">
+      <nav className="nav" aria-label="Home">
+        <Brand />
+      </nav>
       <section className="onboarding-layout">
         <div className="onboarding-card">
           <div className="step-label">Setup / 0{step} of 04</div>

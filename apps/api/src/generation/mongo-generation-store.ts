@@ -6,6 +6,7 @@ import type {
   GenerationOperation,
   GenerationStore,
 } from "./generation.service.js";
+import { canUseGeneratedIdea } from "./generation.service.js";
 import {
   MongoCreditLedgerService,
   type CreditLedgerService,
@@ -36,7 +37,11 @@ export class MongoGenerationStore implements GenerationStore {
     const document = await this.db
       .collection<GenerationIdea>("content_ideas")
       .findOne({ _id: ideaId } as Filter<GenerationIdea>);
-    if (!document || (document.creatorId && document.creatorId !== creatorId))
+    if (
+      !document ||
+      (document.creatorId && document.creatorId !== creatorId) ||
+      !canUseGeneratedIdea(document, creatorId)
+    )
       return null;
     return {
       _id: String(document._id),

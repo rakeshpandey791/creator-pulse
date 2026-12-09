@@ -1,9 +1,8 @@
-import type { NextConfig } from "next";
-
 const devDistDir =
   process.env.CREATORPULSE_PLAYWRIGHT === "1" ? ".next-e2e" : ".next-dev";
 
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   reactStrictMode: true,
   logging: { incomingRequests: { ignore: [/\/instagram\/callback/] } },
   async headers() {

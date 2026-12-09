@@ -375,9 +375,9 @@ describe("RAG-02 evidence retrieval", () => {
       expect(card.coverage).toMatchObject({ sourceCount: 0, signalCount: 0 });
       expect(f.sources).not.toHaveBeenCalled();
 
-      expect(await discovery.detail(card.id, "other")).not.toHaveProperty(
-        "pilotEvidence",
-      );
+      await expect(discovery.detail(card.id, "other")).rejects.toMatchObject({
+        status: 404,
+      });
       const detail = await discovery.detail(card.id, "pilot");
       expect(detail.title).toBe(card.title);
       expect(detail.pilotEvidence).toMatchObject({

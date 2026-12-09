@@ -112,10 +112,10 @@ test.describe("QA-02 creator journey", () => {
     await page.getByLabel("My content style").fill("Clear and conversational");
     await page.getByLabel("My creator goal").fill("Build a trusted audience");
     await page.getByRole("button", { name: /Finish setup/ }).click();
-    await page.getByRole("button", { name: /Explore CreatorPulse/ }).click();
+    await page.getByRole("button", { name: /Explore ReelRahi/ }).click();
 
     await expect(
-      page.getByRole("heading", { name: "Good morning, creator." }),
+      page.getByRole("heading", { name: "What should you create today?" }),
     ).toBeVisible();
     await expect(
       page.getByRole("link", { name: /five-minute habit/ }),
@@ -132,7 +132,7 @@ test.describe("QA-02 creator journey", () => {
     await page.getByLabel("Email address").fill("not-an-email");
     await page.getByLabel("Password").fill("short");
     await page.getByRole("button", { name: /Sign in/ }).click();
-    await expect(page.getByRole("alert")).toContainText("valid email");
+    await expect(page.locator(".error[role='alert']")).toContainText("valid email");
   });
 });
 

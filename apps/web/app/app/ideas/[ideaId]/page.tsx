@@ -17,6 +17,7 @@ import {
   GenerationNotice,
   ScoreBreakdown,
   ScoreSummary,
+  taxonomyLabel,
 } from "../../../../components/discovery-ui";
 
 export default function IdeaDetailPage({
@@ -196,11 +197,13 @@ export default function IdeaDetailPage({
       {idea && !dismissed && (
         <>
           <header className="detail-heading">
-            <div className="eyebrow">Idea detail / {idea.origin}</div>
+            <div className="eyebrow">
+              {idea.starter ? "Starter idea" : "Idea detail"}
+            </div>
             <div className="idea-context">
-              <span>{idea.nicheId}</span>
-              <span>{idea.platformId}</span>
-              <span>{idea.languageId}</span>
+              <span>{taxonomyLabel(idea.nicheId)}</span>
+              <span>{taxonomyLabel(idea.platformId)}</span>
+              <span>{taxonomyLabel(idea.languageId)}</span>
             </div>
             <h1>{idea.title}</h1>
             <p className="detail-summary">{idea.summary}</p>
@@ -383,14 +386,22 @@ export default function IdeaDetailPage({
                   </div>
                 ) : (
                   <EmptyDiscovery
-                    title="Evidence is still arriving."
-                    message="The idea is available, but its supporting sources have not landed yet."
+                    title={
+                      idea.starter
+                        ? "An evergreen filming prompt"
+                        : "Supporting sources are unavailable"
+                    }
+                    message={
+                      idea.starter
+                        ? "Use this as a starting point for your own demonstration."
+                        : "Use what you know about the topic and check any factual claims before recording."
+                    }
                   />
                 )}
               </section>
             </main>
             <aside className="detail-aside">
-              <ScoreSummary score={idea.score} />
+              {!idea.starter && <ScoreSummary score={idea.score} />}
               <ScoreBreakdown score={idea.score} />
             </aside>
           </div>

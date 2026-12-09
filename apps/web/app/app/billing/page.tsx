@@ -12,6 +12,8 @@ import {
 import { DiscoveryShell } from "../../../components/discovery-ui";
 import { Alert, Button, Panel } from "../../../components/primitives";
 
+const liveBeta = process.env.NEXT_PUBLIC_LIVE_BETA === "true";
+
 function priceLabel(plan: Plan) {
   return plan.priceMinor === 0
     ? "Free"
@@ -108,8 +110,9 @@ export default function BillingPage() {
           <div className="eyebrow">Workspace / Plans</div>
           <h1>Choose room to create.</h1>
           <p className="lead">
-            Keep the free plan for steady idea work, or add more monthly drafts
-            when your publishing rhythm picks up.
+            {liveBeta
+              ? "Create with the free plan during the beta."
+              : "Keep the free plan for steady idea work, or add more monthly drafts when your publishing rhythm picks up."}
           </p>
         </div>
         {subscription?.status && subscription.status !== "none" && (
@@ -117,9 +120,15 @@ export default function BillingPage() {
         )}
       </header>
       <div className="manual-payment-note">
-        <strong>Mock checkout for now.</strong> No card details are collected.
-        This preview lets you see success, delayed confirmation, and failure
-        states before a real payment provider is connected.
+        {liveBeta ? (
+          <>Paid plans are not available during the beta.</>
+        ) : (
+          <>
+            <strong>Mock checkout for now.</strong> No card details are
+            collected. This preview lets you see success, delayed confirmation,
+            and failure states before a real payment provider is connected.
+          </>
+        )}
       </div>
       {error && <Alert>{error}</Alert>}
       {result && (
@@ -171,7 +180,7 @@ export default function BillingPage() {
                 <li>Credits renew monthly</li>
                 <li>Unused access stays clear and visible</li>
               </ul>
-              {!plan.isFree && (
+              {!plan.isFree && !liveBeta && (
                 <Button
                   disabled={pendingPlan === plan.id || current}
                   onClick={() => void checkout(plan)}
@@ -204,7 +213,7 @@ export default function BillingPage() {
             </Button>
           </div>
         )}
-      {!result && plans.some((plan) => !plan.isFree) && (
+      {!liveBeta && !result && plans.some((plan) => !plan.isFree) && (
         <label className="mock-outcome">
           <span>Preview checkout result</span>
           <select

@@ -932,7 +932,7 @@ export default function ScriptWorkspacePage({
                     Draft generated with{" "}
                     {draftOperation.model ??
                       draftOperation.provider ??
-                      "CreatorPulse AI"}
+                      "ReelRahi AI"}
                   </strong>
                   <span>
                     Prompt policy {draftOperation.promptVersion} ·{" "}

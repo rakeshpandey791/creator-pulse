@@ -1025,3 +1025,191 @@ All seven tasks are P1. Take one task at a time. The [Phase 1 specification](../
 - **Acceptance and tests:** Approved creator cohort can publish. Ineligible accounts retain manual options. Feature disable stops new submissions and keeps reconciliation for sent requests. Report first-publish completion, latency, time saved, errors and unintended/duplicate posts.
 - **Size and DoD:** M. Product and engineering record staged rollout decision and monitored results against the agreed gates.
 - **Status:** BLOCKED for external activation. [Operational preparation](../engineering/IGP-07_CREATOR_ROLLOUT.md) uses the existing creator UUID allowlist, defines staged admission and reconciliation-preserving rollback, and adds aggregate publishing reporting. IGP-06 playback, Meta access approval, video readiness and an approved roster remain open.
+
+## E19 — Creator experience quality
+
+Assign one task at a time. Use the [quality plan](../engineering/CREATOR_EXPERIENCE_QUALITY.md) and [PRD §22](../product/PRD.md#22-creator-experience-quality) as references. Each task closes after independent review and recorded QA.
+
+### E19-S1 — Get a useful starting idea
+
+#### QLT-01 — Restore a useful Today feed and recovery states
+
+- **Objective:** Give a creator with a completed profile something relevant to film without sending them back to onboarding.
+- **Subtasks:** Reproduce the screenshot path and isolate catalog, score and suppression cases. Scope retrieval to saved preferences before limiting. Add reviewed starter fallbacks and separate seen/dismissed behavior. Update Today and compose mode with truthful freshness, matched content and state-specific actions. Remove fixed metrics.
+- **Dependencies:** Existing REC-03 and DISC-01 behavior. Authorized fixture or creator profile details for exact-case diagnosis.
+- **Acceptance and tests:** A cold-start fixture with completed preferences leads to a matched filmable idea even with no fresh signals. Opening it and returning keeps a usable feed. Sparse, incomplete and failed states each show the correct action. Integrate ranking, store, component and Chrome tests on mobile and desktop.
+- **Priority, size and DoD:** P1 / L. Evidence shows the screenshot path and a successful idea-to-script handoff. Any unverified user-specific cause is recorded.
+
+#### QLT-02 — Personalize and diversify Explore
+
+- **Objective:** Get distinct, relevant angles when creators bring their own topics.
+- **Subtasks:** Make landing search-first with context-aware prompts and no automatic AI generation. Resolve effective context once across lookup, generation, fallback and paging. Carry audience and creator brief to typed search. Validate angle diversity, stable IDs and the detail/script handoff. Support explicit per-search overrides.
+- **Dependencies:** QLT-01.
+- **Acceptance and tests:** Two different profiles searching the same topic see differences that reflect audience, language or platform. A typed out-of-niche topic works as a deliberate override. Same-query replay, fallback and pagination stay in scope. Repeated angles are consolidated, evidence labels are accurate, and tests cover mobile and desktop workflow and owner isolation.
+- **Priority, size and DoD:** P1 / L. QA records a search-to-script example including selected angle and effective settings.
+
+### E19-S2 — Make scripts easier to record
+
+#### QLT-03 — Benchmark current spoken script quality
+
+- **Objective:** Find which issues lead to rewrites and establish a fair comparison for script changes.
+- **Subtasks:** Set up a repeatable 30/45/60-second fixture matrix with varied niches, Hindi/Hinglish and supported/limited evidence. Record current output and provider settings with consented or synthetic test inputs. Use paired read-aloud reviews to set timing tolerance, edit and quality criteria.
+- **Dependencies:** QLT-02 and the existing generation/evidence evaluation baseline.
+- **Acceptance and tests:** The baseline has reproducible briefs, read-aloud durations, scored structure and naturalness, edit counts and unsupported-claim audit. Document privacy-safe evaluation inputs and clearly identify missing native-language review.
+- **Priority, size and DoD:** P1 / M. Product and QA record the baseline and the comparison protocol.
+
+#### QLT-04 — Improve hooks, spoken drafts and pacing
+
+- **Objective:** Let creators record sooner with fewer substantive rewrites.
+- **Subtasks:** Version the writing strategy, require distinct hooks and a concrete example or demonstration, and validate pacing with language-appropriate measurements. Keep production cues separate. Reuse the source-check and credit pipeline, with bounded recovery for recoverable output.
+- **Dependencies:** QLT-03.
+- **Acceptance and tests:** The paired comparison meets the agreed preference and timing targets. Language fidelity, claims and edit/credit preservation pass. Add duplicate-hook, duration, thin-evidence, structured-output and retry regressions.
+- **Priority, size and DoD:** P1 / L. Record outputs, human quality evidence, latency and limits. Keep the previous version available for rollback.
+
+### E19-S3 — Make Reels easier to understand
+
+#### QLT-05 — Prototype narration-led graphics and motion
+
+- **Objective:** Make one useful concept easier to grasp from the video.
+- **Subtasks:** Select a representative script and render two or three motion treatments alongside the current version using the same narration and captions. Compare process, contrast or concrete demonstration treatments with source-aligned timing. Review on a phone.
+- **Dependencies:** QLT-04 and the current VID-10/VID-12 render baseline.
+- **Acceptance and tests:** Reviewers can compare one-watch comprehension, speech-to-visual fit, readability and visual distraction. Document the chosen visual rules, phrase timing and safe areas. Preserve the comparison renders and reviewer feedback.
+- **Priority, size and DoD:** P1 / M. Owner chooses a visual treatment or records no-go before QLT-06.
+
+#### QLT-06 — Implement reviewed visual treatments in preview and export
+
+- **Objective:** Produce Reels whose graphics support the script topic and match the approved preview.
+- **Subtasks:** Version the shared preview/export renderer and source-aligned scene mapping, add caption-safe layout and restrained fallback, and provide explicit preview of upgrades for older projects.
+- **Dependencies:** QLT-05 go.
+- **Acceptance and tests:** Verify actual MP4 audio, frames, duration and preview parity across supported cases. Preserve legacy exports, audio, caption timings and creator edits. Verify mobile readability and compare render time and memory to baseline.
+- **Priority, size and DoD:** P1 / L. Independent rendering review and device QA accept the new candidate and the compatibility evidence.
+
+#### QLT-07 — Validate the complete experience and decide rollout
+
+- **Objective:** Measure whether the improvements help creators finish a useful Reel.
+- **Subtasks:** Run the baseline and revised journeys with representative creator profiles and briefs. Capture discovery relevance, time, script edits, read-aloud fit and one-watch comprehension. Verify Instagram-ready export and existing confirmation compatibility.
+- **Dependencies:** QLT-06 and the previous task QA results. Any live publish requires approval of test content and destination under the existing Instagram workflow.
+- **Acceptance and tests:** Complete Chrome mobile/desktop QA, automated regressions and paired creator quality review, with explicit limitations. Review rollout eligibility for each change and preserve unrelated release gates.
+- **Priority, size and DoD:** P1 / M. Publish the evidence and a rollout decision with an owner and rollback path.
+
+## E20 — ReelRahi branding
+
+The owner selected ReelRahi as the product name and reelrahi.com as its domain. Detailed scope and compatibility guidance are in the [rebranding plan](../product/REELRAHI_REBRAND_PLAN.md). All tasks are P0 and follow the project review and QA workflow.
+
+### E20-S1 — Establish the brand
+
+#### BRAND-01 — Audit brand surfaces and compatibility
+
+- **Objective:** Identify everything creators see and everything existing accounts rely on before changing the product name.
+- **Subtasks:** Inventory landing, auth, navigation, app, video, exports, email, metadata, legal/help, social and Meta app review surfaces. Map old internal identifiers, their consumers and persistence. Identify configured domains without exposing secrets.
+- **Dependencies:** None.
+- **Acceptance and tests:** A traceable inventory identifies each affected file or external service, existing behavior, owner and transition approach. Identify any user-visible mismatches in the current product. Document old-session, media, database and OAuth compatibility risks.
+- **Size and DoD:** M. Audit and rollout boundaries are recorded and independently reviewed.
+
+#### BRAND-02 — Design ReelRahi visual identity and copy
+
+- **Objective:** Create a consistent identity suited to Indian video creators.
+- **Subtasks:** Produce wordmark, compact icon/favicon, palette, typography, social preview and realistic mobile/desktop applications in the existing design workflow. Define accessible contrast, multilingual fallback fonts, naming/capitalization and a short product description.
+- **Dependencies:** BRAND-01.
+- **Acceptance and tests:** Owner can review identity on landing, app shell, auth and video surfaces. Verify legibility, contrast, small icons and native scripts. Record asset rights and trademark/handle checks.
+- **Size and DoD:** M. Record the selected identity, accessible tokens, asset references and design review.
+
+### E20-S2 — Apply the identity across the product
+
+#### BRAND-03 — Rebrand landing, auth, onboarding and app shell
+
+- **Objective:** Make every initial touchpoint consistently identify the product as ReelRahi.
+- **Subtasks:** Apply reviewed assets and copy to landing, signup, login, recovery, onboarding, navigation, favicon and page metadata. Preserve routing, sessions and stored profile data.
+- **Dependencies:** BRAND-02.
+- **Acceptance and tests:** User-facing surfaces display ReelRahi with accessible assets on mobile and desktop. Existing authenticated sessions and onboarding continue to work. Run component, browser, metadata and visual checks.
+- **Size and DoD:** L. Independent review and Chrome QA approve the first-session journey.
+
+#### BRAND-04 — Rebrand creator workflows and communications
+
+- **Objective:** Make the name consistent through the complete creator journey.
+- **Subtasks:** Update Today, Explore, Library, script, video, export/download, Instagram connection, help, error messages and transactional templates. Review privacy/terms/support copy and rendered-video branding. Preserve existing media and caption contents.
+- **Dependencies:** BRAND-03.
+- **Acceptance and tests:** A creator can follow idea → script → video → download and the supported Instagram review flow without unexplained old public branding. Existing drafts, exports and connected accounts remain usable. Browser and integration tests cover old-user and new-user flows.
+- **Size and DoD:** L. Review includes metadata, filenames, communications, accessibility and regression evidence.
+
+### E20-S3 — Prepare rollout and verify continuity
+
+#### BRAND-05 — Prepare domain, email and Meta transition
+
+- **Objective:** Make reelrahi.com ready for a controlled product launch.
+- **Subtasks:** Document DNS, hosting, TLS, canonical URL, API/CORS, transactional email, SPF/DKIM/DMARC, Meta app name/domains/callbacks, privacy and deletion URLs, and a staged cutover/rollback. Test in a staging environment before production changes.
+- **Dependencies:** BRAND-01. Hosting, DNS and provider access are needed for live configuration.
+- **Acceptance and tests:** Staging verifies HTTPS, redirects, email and OAuth return without breaking existing accounts. A rollback runbook identifies existing callback and DNS behavior. Public Meta review implications are recorded.
+- **Size and DoD:** L. Configuration evidence and cutover checklist are reviewed. Production changes are tracked separately from planning.
+
+#### BRAND-06 — Validate the rebrand and continuity
+
+- **Objective:** Confirm the new identity is consistent and existing creators retain their work.
+- **Subtasks:** Run public-brand audit, mobile/desktop Chrome walkthrough, accessibility checks, test-account migration/rollback and domain/Meta staging checks. Compare actual video/download output and email templates.
+- **Dependencies:** BRAND-04 and BRAND-05.
+- **Acceptance and tests:** No unapproved old public identity remains on covered touchpoints. Existing sessions, saved ideas, drafts, exports, credits and connected Instagram accounts remain accessible. Record any pending manual, legal or provider checks.
+- **Size and DoD:** M. Independent review, QA report and release/rollback decision are recorded.
+
+## E21 — ReelRahi production launch
+
+Use the [production launch plan](../engineering/REELRAHI_LAUNCH_PLAN.md) and existing BRAND-05/06, STOR-01, REL-01–03, VID-07/12 and IGP-06/07 evidence. These tasks coordinate launch rather than reset or duplicate the existing work. Priority is P0 for the planned launch. Execute and review one task at a time.
+
+### E21-S1 — Decide and prepare the production environment
+
+#### LIVE-01 — Audit candidate and decide hosting and launch scope
+
+- **Objective:** Establish a realistic, affordable deployment target and initial creator experience.
+- **Subtasks:** Inventory current code, uncommitted changes, infrastructure, feature flags, release evidence and owner-managed services without exposing credentials. Compare one-host Docker with managed deployment, including real video resource needs, monthly cost, backups and operating responsibilities. Record DNS, domain, legal/support and Meta dependencies. Propose cohort and features.
+- **Dependencies:** None. Existing BRAND-05 and release evidence are inputs.
+- **Acceptance and tests:** A candidate inventory names exact source/version, unresolved checks, selected host/topology, staging/production separation, cost scenarios and feature states. Reconcile current R2, Meta and RAG statuses with evidence. Identify owner decisions and required access. No infrastructure or user data is changed.
+- **Size and DoD:** M. Owner reviews the budget, cohort and topology. Independent review verifies scope and dependencies.
+
+#### LIVE-02 — Harden production configuration and build artifacts
+
+- **Objective:** Produce repeatable web, API and worker images with safe production settings.
+- **Subtasks:** Add configuration validation, secret injection, TLS/reverse proxy and exact CORS support. Set the public API URL at web build time. Verify API/worker networking, required health checks, image runtime dependencies and non-root execution. Remove development credentials and fake-provider behavior from enabled production paths.
+- **Dependencies:** LIVE-01.
+- **Acceptance and tests:** Clean staging build emits versioned images. Production startup rejects missing critical secrets and dependencies. Browser URLs never point to localhost. Secret scan, container smoke, health and configuration failure tests pass.
+- **Size and DoD:** L. Independently reviewed artifacts and deployment/rollback instructions are recorded.
+
+#### LIVE-03 — Prepare isolated production persistence and recovery
+
+- **Objective:** Protect real creator accounts, credits and jobs from data loss or development/test mixing.
+- **Subtasks:** Configure production MongoDB replica set/service and Redis with private access, TLS/auth where supported, transaction checks, persistence and backups. Test migrations and seeds in staging. Define a scoped existing-data migration only if the owner wants it. Restore backups into an isolated environment.
+- **Dependencies:** LIVE-02.
+- **Acceptance and tests:** Transaction, index, migration rerun, owner isolation, credit consistency, queue restart and isolated restore tests pass. RPO/RTO and restore owner are recorded. No existing database is altered as a prerequisite to testing.
+- **Size and DoD:** L. Restore evidence, secret inventory and approved migration/rollback plan are recorded.
+
+#### LIVE-04 — Validate production media and worker readiness
+
+- **Objective:** Ensure the selected creator video features run reliably on production infrastructure.
+- **Subtasks:** Complete applicable STOR-01.6 checks on a private production-like store, validate R2/local selection and lifecycle, worker FFmpeg/Whisper dependencies, job recovery, resource caps, signed playback and export retention. Carry forward outstanding VID-07/12 review and licensing items.
+- **Dependencies:** LIVE-03.
+- **Acceptance and tests:** Staging renders and plays representative creator-approved 30/45/60-second fixtures on desktop and mobile, verifies audio/captions and existing exports, and survives worker restart. Restore and capacity evidence matches the chosen topology. Unsupported/unapproved video or voice paths remain disabled with clear UX.
+- **Size and DoD:** L. Relevant video/storage reviewers record results, limitations and launch configuration.
+
+#### LIVE-05 — Prepare production email, provider controls and policies
+
+- **Objective:** Make account recovery, source-backed AI, privacy and support usable for the selected cohort.
+- **Subtasks:** Configure verified email domain/sender, reset-link origin and SPF/DKIM/DMARC. Confirm AI/source access, permitted use, quotas, retry/budget controls and RAG pilot eligibility. Publish owner-approved privacy, terms, deletion and support destinations. Choose free beta with mock checkout disabled or track real-payment integration separately.
+- **Dependencies:** LIVE-03 and owner/provider details.
+- **Acceptance and tests:** A controlled inbox receives and uses a real reset link; expired and reused links fail. Provider outage, quota and unknown coverage are actionable. Mock payment is not presented as a real purchase. Test policy/deletion links and secret/log redaction.
+- **Size and DoD:** L. Product, security and support review configuration and test results.
+
+### E21-S2 — Verify and launch
+
+#### LIVE-06 — Deploy staging and verify domain and journeys
+
+- **Objective:** Prove the release candidate works over real HTTPS before production cutover.
+- **Subtasks:** Deploy selected images to staging, validate DNS/TLS and API routing, configure observability and alerts, and complete BRAND-05/06 staging checks. Run signup → onboarding → discovery → script → save, plus permitted video and Instagram test paths. Review device accessibility, costs, performance and rollback.
+- **Dependencies:** LIVE-02, LIVE-03, LIVE-04, LIVE-05.
+- **Acceptance and tests:** Mobile and desktop browser checks, public API URL/CORS, reset email, persistence, failure recovery, private storage and backups pass. Existing-user test fixtures remain accessible. Candidate digest, known limitations, blockers, cost and rollback are recorded. Real Instagram publication requires separately approved destination/content.
+- **Size and DoD:** L. Independent review and QA publish a staging evidence package and a release recommendation.
+
+#### LIVE-07 — Activate production and monitor
+
+- **Objective:** Make the approved experience available on reelrahi.com for the chosen launch cohort.
+- **Subtasks:** Record release decision, provision or update approved production services and DNS, deploy exact reviewed images, migrate only approved data, verify TLS and controlled smoke tests, and monitor. Apply feature flags and maintain support/incident coverage. Preserve the ability to reverse DNS and application deployment.
+- **Dependencies:** LIVE-06 and explicit release decision. Meta Advanced Access and remaining video gates are required only for the corresponding enabled features.
+- **Acceptance and tests:** The canonical HTTPS site and API are reachable, signup/recovery and core journey work with durable data, health/alerts and backups are operational, and enabled features match the agreed cohort. Verify no unintended payment or Instagram publication. Record production evidence, unresolved limitations and rollback readiness.
+- **Size and DoD:** M. Product and engineering record launch verification, operational ownership and monitoring outcomes.

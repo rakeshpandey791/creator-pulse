@@ -13,6 +13,7 @@ import { discoveryApi } from "../apps/web/lib/api";
 
 vi.mock("../apps/web/lib/api", () => ({
   discoveryApi: { search: vi.fn() },
+  authApi: { profile: vi.fn().mockResolvedValue(null) },
   getAccessToken: () => "test-token",
 }));
 
@@ -23,11 +24,12 @@ vi.mock("../apps/web/components/discovery-ui", () => ({
   ),
   EmptyDiscovery: ({ title }: { title: string }) => <p>{title}</p>,
   LoadingFeed: () => <p>Loading ideas</p>,
+  taxonomyLabel: (value: string) => value,
 }));
 
 afterEach(() => cleanup());
 
-it("keeps the active search results when the initial browse finishes later", async () => {
+it("does not search on opening and keeps the latest submitted results", async () => {
   type SearchResponse = Awaited<ReturnType<typeof discoveryApi.search>>;
   let finishBrowse!: (result: SearchResponse) => void;
   const browse = new Promise<SearchResponse>((resolve) => {
@@ -62,6 +64,11 @@ it("keeps the active search results when the initial browse finishes later", asy
     );
 
   render(<ExplorePage />);
+  expect(discoveryApi.search).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("Search ideas"), {
+    target: { value: "calendar" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Search" }));
   fireEvent.change(screen.getByLabelText("Search ideas"), {
     target: { value: "binary search in DSA" },
   });

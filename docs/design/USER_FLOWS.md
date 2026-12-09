@@ -152,6 +152,14 @@ In Library, **Instagram sharing** opens the latest completed export. **Earlier e
 
 If Instagram is unavailable or ineligible, preserve the draft and offer MP4 download and caption copy. For a publish with unknown outcome, show “Checking Instagram” and guide the creator to check their account before uploading again. Review the connect return, final confirmation, pending, reconnect, expired export, published and fallback states on mobile and desktop. See [Phase 1 design](../engineering/INSTAGRAM_REELS_PHASE1.md).
 
+## 10. Discovery and output quality
+
+- **Today:** Show the best matching idea and a filming direction. When live research is sparse, label eligible starters honestly and let creators try their own topic with the same context. Show separate states for incomplete profile, incomplete coverage and request failure.
+- **Explore:** Show a search field and suggested prompts based on the saved preferences. Start generation after an explicit search. Show distinct angles and preserve the selected angle through script creation. Keep per-search context changes separate from onboarding.
+- **Script and video:** Continue using the existing edit, preview and export actions. Keep non-spoken filming cues away from read-aloud/copy text. Review any new visuals against the same narration and captions used in the existing preview.
+
+See the [quality plan](../engineering/CREATOR_EXPERIENCE_QUALITY.md) for state and quality checks.
+
 ### Instagram caption preparation, 2026-12-04
 
 The export screen groups the manual-sharing notice and optional post caption inside the Instagram sharing card. An empty caption shows a prompt and length guidance. Entering text reveals Copy caption, and copying shows confirmation in place. When direct publishing is available, Publish to Instagram follows the caption editor and leads to the account, video and placement review.

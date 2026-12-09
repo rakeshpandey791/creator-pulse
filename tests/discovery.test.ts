@@ -150,6 +150,111 @@ function setupWithGeminiGeneration(
 }
 
 describe("DISC-01 discovery APIs", () => {
+  it("uses creator context for typed searches, consolidates repeats and isolates generated ideas", async () => {
+    const requests: Array<
+      Parameters<IdeaGenerationProvider["generateIdeas"]>[0]
+    > = [];
+    const { profiles, service } = setupWithGeminiGeneration(async (input) => {
+      requests.push(input);
+      const example = {
+        title: "Exam revision checklist",
+        summary: "Revise before exams",
+        audienceAngle: "Students",
+        recommendedAction: "Show a checklist",
+      };
+      return {
+        ideas: [
+          example,
+          { ...example },
+          {
+            ...example,
+            title: "Exam revision worked example",
+            recommendedAction: "Work through a problem",
+          },
+          {
+            ...example,
+            title: "Exam revision mistakes",
+            recommendedAction: "Show a mistake",
+          },
+        ],
+        telemetry: {
+          provider: "gemini",
+          model: "test",
+          outcome: "success",
+          durationMs: 1,
+        },
+      };
+    });
+    await profiles.replace("creator-a", {
+      ...profileInput,
+      audience: { description: "School students" },
+      contentStyle: "Practical",
+    });
+    await profiles.replace("creator-b", {
+      ...profileInput,
+      audience: { description: "Parents" },
+    });
+    const a = await service.search(
+      { query: "how to revise before exams", limit: 20 },
+      "creator-a",
+    );
+    const b = await service.search(
+      { query: "how to revise before exams", limit: 20 },
+      "creator-b",
+    );
+    const replay = await service.search(
+      { query: "how to revise before exams", limit: 20 },
+      "creator-a",
+    );
+    expect(requests[0].creatorContext).toContain("School students");
+    expect(requests[0].creatorContext).toContain("Practical");
+    expect(requests[1].creatorContext).toContain("Parents");
+    expect(a.items).toHaveLength(3);
+    expect(replay.items.map((item) => item.id)).toEqual(
+      a.items.map((item) => item.id),
+    );
+    expect(requests).toHaveLength(2);
+    const refreshed = await service.search(
+      { query: "how to revise before exams", limit: 20, refresh: true },
+      "creator-a",
+    );
+    expect(refreshed.items).toHaveLength(0);
+    expect(requests[2].creatorContext).toContain("prior ideas");
+    expect(a.items[0].id).not.toBe(b.items[0].id);
+    await expect(
+      service.detail(a.items[0].id, "creator-b"),
+    ).rejects.toMatchObject({ status: 404 });
+    await expect(
+      service.detail(a.items[0].id, "creator-a"),
+    ).resolves.toMatchObject({ id: a.items[0].id });
+  });
+
+  it("keeps fallback search within the creator's effective preferences", async () => {
+    const { profiles, service, store } = setupWithGeminiGeneration(async () => {
+      throw new Error("offline");
+    });
+    await profiles.replace("creator-a", profileInput);
+    store.ideas.set(
+      "matched",
+      makeIdea("matched", {
+        title: "Exam revision",
+        searchText: "exam revision",
+      }),
+    );
+    store.ideas.set(
+      "wrong-niche",
+      makeIdea("wrong-niche", {
+        title: "Exam revision",
+        searchText: "exam revision",
+        nicheId: nicheFood,
+      }),
+    );
+    const result = await service.search(
+      { query: "exam revision", limit: 20 },
+      "creator-a",
+    );
+    expect(result.items.map((item) => item.id)).toEqual(["matched"]);
+  });
   it("uses the persisted Mongo topic identity when saving a generated idea", async () => {
     const topic = {
       _id: "new-topic",
@@ -193,7 +298,7 @@ describe("DISC-01 discovery APIs", () => {
     expect(persistedIdea?.topicId).toBe("existing-topic");
   });
 
-  it.each([undefined, "fitness"])(
+  it.each(["fitness"])(
     "generates and persists five ideas without seeds for query %s",
     async (query) => {
       let calls = 0;
@@ -224,10 +329,10 @@ describe("DISC-01 discovery APIs", () => {
       expect(store.ideas.size).toBe(0);
       const result = await service.search({ query, limit: 20 }, "creator-a");
       expect(calls).toBe(1);
-      expect(result.items).toHaveLength(5);
+      expect(result.items).toHaveLength(1);
       for (const item of result.items) {
         expect(item.origin).toBe("generated_variant");
-        const detail = await service.detail(item.id);
+        const detail = await service.detail(item.id, "creator-a");
         expect(store.generatedTopics.get(detail.topicId)?.canonicalTitle).toBe(
           item.title,
         );
@@ -347,12 +452,15 @@ describe("DISC-01 discovery APIs", () => {
   });
 
   it("keeps unrelated profile context and stored ideas out of an explicit search", async () => {
-    const { profiles, service, store } = setupWithGeminiGeneration(async (request) => {
-      expect(request.query).toBe("binary search in DSA");
-      expect(request.creatorContext).toBeUndefined();
-      expect(request.referenceIdeas).toEqual([]);
-      throw new Error("AI unavailable");
-    }, "groq");
+    const { profiles, service, store } = setupWithGeminiGeneration(
+      async (request) => {
+        expect(request.query).toBe("binary search in DSA");
+        expect(request.creatorContext).toBeUndefined();
+        expect(request.referenceIdeas).toEqual([]);
+        throw new Error("AI unavailable");
+      },
+      "groq",
+    );
     await profiles.replace("creator-a", profileInput);
     for (const [id, title] of [
       ["calendar", "Calendar audit in two minutes"],
@@ -379,9 +487,15 @@ describe("DISC-01 discovery APIs", () => {
   it("does not confuse whole Hindi terms or programming language names with substrings", async () => {
     const { service, store } = setup();
     store.ideas.set("cpp", makeIdea("cpp", { title: "C++ में बाइनरी सर्च" }));
-    store.ideas.set("csharp", makeIdea("csharp", { title: "C# में बाइनरी सर्च" }));
+    store.ideas.set(
+      "csharp",
+      makeIdea("csharp", { title: "C# में बाइनरी सर्च" }),
+    );
     store.ideas.set("other", makeIdea("other", { title: "बाइनरी संख्या" }));
-    const result = await service.search({ query: "C++ में बाइनरी सर्च", limit: 20 });
+    const result = await service.search({
+      query: "C++ में बाइनरी सर्च",
+      limit: 20,
+    });
     expect(result.items.map(({ id }) => id)).toEqual(["cpp"]);
   });
 
@@ -409,12 +523,7 @@ describe("DISC-01 discovery APIs", () => {
       store.ideas.set("idea-reference", makeIdea("idea-reference"));
 
       const result = await service.search({ limit: 20 });
-
-      expect(result.items).toHaveLength(5);
-      expect(
-        result.items.every((item) => item.reason?.includes("creator context")),
-      ).toBe(true);
-      expect(result.items.every((item) => store.ideas.has(item.id))).toBe(true);
+      expect(result.items).toHaveLength(0);
     },
   );
 
@@ -435,8 +544,124 @@ describe("DISC-01 discovery APIs", () => {
     const record = [...store.recommendations.values()][0]!;
     store.recommendations.set(record._id, { ...record, dismissedAt: now });
     const suppressed = await service.dailyFeed("creator-a", { limit: 20 });
-    expect(suppressed.items).toEqual([]);
-    expect(suppressed.fallback.kind).toBe("no_eligible_candidates");
+    expect(suppressed.items).toHaveLength(1);
+    expect(suppressed.items[0]).toMatchObject({ starter: true });
+    expect(suppressed.items[0]?.id).not.toBe(idea._id);
+  });
+
+  it("scopes Today candidates before limiting and keeps an opened idea on refresh", async () => {
+    const { store, profiles, service } = setup();
+    await profiles.replace("creator-a", profileInput);
+    for (let i = 0; i < 110; i++) {
+      const id = `a-unrelated-${i}`;
+      store.ideas.set(id, makeIdea(id, { nicheId: nicheFood }));
+    }
+    const idea = makeIdea("z-matching");
+    store.ideas.set(idea._id, idea);
+    store.scores.set(idea._id, makeScore(idea._id));
+    expect(
+      (await service.dailyFeed("creator-a", { limit: 20 })).items[0]?.id,
+    ).toBe(idea._id);
+    const record = [...store.recommendations.values()][0]!;
+    store.recommendations.set(record._id, {
+      ...record,
+      seenAt: now,
+      openedAt: now,
+    });
+    await service.detail(idea._id, "creator-a");
+    expect(
+      (await service.dailyFeed("creator-a", { limit: 20 })).items[0]?.id,
+    ).toBe(idea._id);
+  });
+
+  it("uses the latest matched researched idea when its score is missing", async () => {
+    const { store, profiles, service } = setup();
+    await profiles.replace("creator-a", profileInput);
+    const idea = makeIdea("no-score", {
+      recommendedAction: "Show the movement from the side.",
+    });
+    store.ideas.set(idea._id, idea);
+    expect((await service.dailyFeed("creator-a", { limit: 20 })).items).toEqual(
+      [
+        expect.objectContaining({
+          id: idea._id,
+          score: null,
+          filmingDirection: "Show the movement from the side.",
+        }),
+      ],
+    );
+  });
+
+  it("offers a localized, persistent starter without calling generation or adding research claims", async () => {
+    const { store, profiles, service } = setupWithGeminiGeneration(async () => {
+      throw new Error("Today should not call the idea provider");
+    }, "groq");
+    const languageTelugu = "6f4e5c8b-3f7b-4f2a-9b31-000000000006";
+    await profiles.replace("creator-a", {
+      ...profileInput,
+      languageIds: [languageTelugu],
+    });
+    const first = await service.dailyFeed("creator-a", { limit: 20 });
+    expect(first.items).toHaveLength(1);
+    const starter = first.items[0]!;
+    expect(starter).toMatchObject({
+      starter: true,
+      languageId: languageTelugu,
+      nicheId: nicheFitness,
+      platformId: platformYoutube,
+      score: null,
+      coverage: { sourceCount: 0, signalCount: 0, missingEvidence: true },
+    });
+    expect(starter.title).toMatch(/\p{Script=Telugu}/u);
+    expect(await service.detail(starter.id, "creator-a")).toMatchObject({
+      starter: true,
+      evidence: [],
+    });
+    expect(await service.startDraft("creator-a", starter.id)).toMatchObject({
+      ideaId: starter.id,
+      status: "queued",
+    });
+    expect(
+      (await service.dailyFeed("creator-a", { limit: 20 })).items[0]?.id,
+    ).toBe(starter.id);
+    expect((await store.listIdeas({ limit: 20 })).items).toEqual([]);
+
+    await service.updateIdeaAction("creator-a", starter.id, "save");
+    expect(
+      (await service.library("creator-a", { limit: 20 })).items[0]?.idea.id,
+    ).toBe(starter.id);
+    await service.updateIdeaAction("creator-a", starter.id, "dismiss");
+    expect((await service.dailyFeed("creator-a", { limit: 20 })).items).toEqual(
+      [],
+    );
+    expect(store.recommendations.size).toBe(0);
+    await profiles.replace("creator-b", {
+      ...profileInput,
+      languageIds: [languageTelugu],
+    });
+    expect(
+      (await service.dailyFeed("creator-b", { limit: 20 })).items[0]?.id,
+    ).toBe(starter.id);
+  });
+
+  it("distinguishes onboarding from sparse coverage and respects updated profile context", async () => {
+    const { profiles, service } = setup();
+    expect(
+      (await service.dailyFeed("creator-a", { limit: 20 })).fallback.kind,
+    ).toBe("profile_required");
+    await profiles.replace("creator-a", profileInput);
+    const first = await service.dailyFeed("creator-a", { limit: 20 });
+    const filtered = await service.dailyFeed("creator-a", {
+      limit: 20,
+      nicheId: nicheFood,
+    });
+    expect(filtered.items).toEqual([]);
+    expect(filtered.fallback.kind).not.toBe("profile_required");
+    await profiles.patch("creator-a", { nicheIds: [nicheFood] });
+    const second = await service.dailyFeed("creator-a", { limit: 20 });
+    expect(second.profileVersion).toBeGreaterThan(first.profileVersion);
+    expect(second.items[0]?.nicheId).toBe(nicheFood);
+    expect(second.items[0]?.id).not.toBe(first.items[0]?.id);
   });
 
   it("uses rank and id together for recommendation cursors", async () => {

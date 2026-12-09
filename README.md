@@ -1,8 +1,8 @@
-# CreatorPulse
+# ReelRahi
 
 Video job orchestration and its opt-in offline Mongo/Redis verification are documented in [VID-05](docs/engineering/VID-05.md). Processing defaults to disabled; creator-facing controls and local QA startup are documented in [VID-06](docs/engineering/VID-06.md#local-video-qa-startup).
 
-CreatorPulse is a modular monolith with a Next.js web app, NestJS API, background worker, and shared TypeScript contracts.
+ReelRahi is a modular monolith with a Next.js web app, NestJS API, background worker, and shared TypeScript contracts. Some internal package names and storage keys retain the earlier CreatorPulse identifier for compatibility.
 
 ## Prerequisites
 
@@ -58,7 +58,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) and [workspace conventions](./docs/engi
 
 CI gates are documented in [docs/engineering/CI.md](./docs/engineering/CI.md).
 
-# creator-pulse
+## Video motion
 
 Video motion and animated preview use versioned `saffron-v2` for new storyboard projects. Existing storyboard videos can choose **Use updated visuals** in Preview & edit; previous exports remain available. Reproduce the 30/45/60-second renderer checks with `npm run vid10:smoke`. See [VID-10](docs/engineering/VID-10.md) for implementation, evidence and remaining manual QA.
 

@@ -54,151 +54,157 @@ describe("AI-05 search-to-generation production wiring", () => {
       options: { sort: { createdAt: -1, _id: -1 } },
     });
   });
-  it("generates from a search result using real DI factories, without copying idea maps", async () => {
-    const generated = {
-      name: "groq",
-      generateIdeas: async () => ({
-        ideas: Array.from({ length: 5 }, (_, i) => ({
-          title: `Study habit ${i}`,
-          summary: "A practical study break",
-          audienceAngle: "Students",
-          recommendedAction: "Try a short break",
-        })),
-        telemetry: {
-          provider: "groq",
-          model: "fixture",
-          outcome: "success",
-          durationMs: 1,
-        },
-      }),
-    };
-    const overrides = new Map<unknown, unknown>([
-      [MONGO_CONNECTION, null],
-      [GENERATION_QUEUE, new InMemoryGenerationQueue()],
-      [GENERATION_PROVIDER, new InMemoryGenerationProvider()],
-      [IDEA_GENERATION_PROVIDER, generated],
-    ]);
-    const providers = (
-      Reflect.getMetadata("providers", AppModule) as Provider[]
-    ).map((provider) => {
-      if (
-        typeof provider === "object" &&
-        "provide" in provider &&
-        overrides.has(provider.provide)
-      )
-        return {
-          provide: provider.provide,
-          useValue: overrides.get(provider.provide),
-        };
-      return provider;
-    });
-    class TestModule {}
-    Module({ providers })(TestModule);
-    const app = await NestFactory.createApplicationContext(TestModule, {
-      logger: false,
-    });
-    try {
-      const profiles = app.get(CreatorProfileService);
-      await profiles.replace("creator", {
-        languageIds: ["6f4e5c8b-3f7b-4f2a-9b31-000000000001"],
-        platformIds: ["7f4e5c8b-3f7b-4f2a-9b31-000000000001"],
-        nicheIds: ["5f4e5c8b-3f7b-4f2a-9b31-000000000004"],
-        audience: { description: "Students" },
+  it.each(["search", "Today"])(
+    "generates from %s using real DI factories, without copying idea maps",
+    async (surface) => {
+      const generated = {
+        name: "groq",
+        generateIdeas: async () => ({
+          ideas: Array.from({ length: 5 }, (_, i) => ({
+            title: `Study habit ${i}`,
+            summary: "A practical study break",
+            audienceAngle: "Students",
+            recommendedAction: "Try a short break",
+          })),
+          telemetry: {
+            provider: "groq",
+            model: "fixture",
+            outcome: "success",
+            durationMs: 1,
+          },
+        }),
+      };
+      const overrides = new Map<unknown, unknown>([
+        [MONGO_CONNECTION, null],
+        [GENERATION_QUEUE, new InMemoryGenerationQueue()],
+        [GENERATION_PROVIDER, new InMemoryGenerationProvider()],
+        [IDEA_GENERATION_PROVIDER, generated],
+      ]);
+      const providers = (
+        Reflect.getMetadata("providers", AppModule) as Provider[]
+      ).map((provider) => {
+        if (
+          typeof provider === "object" &&
+          "provide" in provider &&
+          overrides.has(provider.provide)
+        )
+          return {
+            provide: provider.provide,
+            useValue: overrides.get(provider.provide),
+          };
+        return provider;
       });
-      const discovery = app.get(DiscoveryService);
-      const store = app.get<InMemoryDiscoveryStore>(DISCOVERY_STORE);
-      const generationStore =
-        app.get<InMemoryGenerationStore>(GENERATION_STORE);
-      const generation = app.get(GenerationService);
-      const page = await discovery.search(
-        { query: "study", limit: 20 },
-        "creator",
-      );
-      expect(page.items).toHaveLength(5);
-      const idea = page.items[0]!;
-      expect(generationStore.ideas.size).toBe(0);
-      expect((await generationStore.findIdea("creator", idea.id))?._id).toBe(
-        idea.id,
-      );
-      const operation = await generation.start(
-        "creator",
-        idea.id,
-        {
-          language: "hi",
-          platform: idea.platformId,
-          durationSeconds: 45,
-          outputs: ["hooks", "script", "cta"],
-          tone: "friendly",
-        },
-        "handoff-key",
-      );
-      await new Promise((resolve) => setImmediate(resolve));
-      await new Promise((resolve) => setImmediate(resolve));
-      const result = await generation.getStatus(
-        "creator",
-        operation.operationId,
-      );
-      expect(result.status).toBe("succeeded");
-      expect(generationStore.assets.size).toBe(5);
-      await discovery.saveIdea("creator", idea.id);
-      const library = await discovery.library("creator", { limit: 20 });
-      expect(library.items[0]?.assets).toHaveLength(5);
-      const restored = await generation.latest("creator", idea.id);
-      expect(restored?.operationId).toBe(operation.operationId);
-      const completed = generationStore.operations.get(operation.operationId)!;
-      generationStore.operations.set("new-failed", {
-        ...completed,
-        _id: "new-failed",
-        status: "failed",
-        createdAt: new Date(completed.createdAt.getTime() + 1000),
+      class TestModule {}
+      Module({ providers })(TestModule);
+      const app = await NestFactory.createApplicationContext(TestModule, {
+        logger: false,
       });
-      expect((await generation.latest("creator", idea.id))?.operationId).toBe(
-        operation.operationId,
-      );
-      expect(
-        restored?.assets?.filter((asset) => asset.assetType === "script")[0]
-          ?.content,
-      ).toBeTruthy();
-      expect(await generation.latest("other", idea.id)).toBeNull();
-      expect(await generation.latest("creator", "missing")).toBeNull();
-      expect(
-        (
-          await generation.start(
-            "creator",
-            idea.id,
-            {
-              language: "hi",
-              platform: idea.platformId,
-              durationSeconds: 45,
-              outputs: ["hooks", "script", "cta"],
-              tone: "friendly",
-            },
-            "handoff-key",
-          )
-        ).operationId,
-      ).toBe(operation.operationId);
-      const before = generationStore.operations.size;
-      await expect(
-        generation.start(
+      try {
+        const profiles = app.get(CreatorProfileService);
+        await profiles.replace("creator", {
+          languageIds: ["6f4e5c8b-3f7b-4f2a-9b31-000000000001"],
+          platformIds: ["7f4e5c8b-3f7b-4f2a-9b31-000000000001"],
+          nicheIds: ["5f4e5c8b-3f7b-4f2a-9b31-000000000004"],
+          audience: { description: "Students" },
+        });
+        const discovery = app.get(DiscoveryService);
+        const store = app.get<InMemoryDiscoveryStore>(DISCOVERY_STORE);
+        const generationStore =
+          app.get<InMemoryGenerationStore>(GENERATION_STORE);
+        const generation = app.get(GenerationService);
+        const page =
+          surface === "Today"
+            ? await discovery.dailyFeed("creator", { limit: 20 })
+            : await discovery.search({ query: "study", limit: 20 }, "creator");
+        expect(page.items).toHaveLength(1);
+        const idea = page.items[0]!;
+        if (surface === "Today") expect(idea.starter).toBe(true);
+        expect(generationStore.ideas.size).toBe(0);
+        expect((await generationStore.findIdea("creator", idea.id))?._id).toBe(
+          idea.id,
+        );
+        const operation = await generation.start(
           "creator",
-          "unknown-idea",
+          idea.id,
           {
             language: "hi",
             platform: idea.platformId,
             durationSeconds: 45,
-            outputs: ["script"],
+            outputs: ["hooks", "script", "cta"],
             tone: "friendly",
           },
-          "missing-key",
-        ),
-      ).rejects.toMatchObject({ status: 404 });
-      expect(generationStore.operations.size).toBe(before);
-      store.evidence.set(idea.id, []);
-      expect(await generationStore.listEvidence(idea.id)).toEqual([]);
-    } finally {
-      await app.close();
-    }
-  });
+          "handoff-key",
+        );
+        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => setImmediate(resolve));
+        const result = await generation.getStatus(
+          "creator",
+          operation.operationId,
+        );
+        expect(result.status).toBe("succeeded");
+        expect(generationStore.assets.size).toBe(5);
+        await discovery.saveIdea("creator", idea.id);
+        const library = await discovery.library("creator", { limit: 20 });
+        expect(library.items[0]?.assets).toHaveLength(5);
+        const restored = await generation.latest("creator", idea.id);
+        expect(restored?.operationId).toBe(operation.operationId);
+        const completed = generationStore.operations.get(
+          operation.operationId,
+        )!;
+        generationStore.operations.set("new-failed", {
+          ...completed,
+          _id: "new-failed",
+          status: "failed",
+          createdAt: new Date(completed.createdAt.getTime() + 1000),
+        });
+        expect((await generation.latest("creator", idea.id))?.operationId).toBe(
+          operation.operationId,
+        );
+        expect(
+          restored?.assets?.filter((asset) => asset.assetType === "script")[0]
+            ?.content,
+        ).toBeTruthy();
+        expect(await generation.latest("other", idea.id)).toBeNull();
+        expect(await generation.latest("creator", "missing")).toBeNull();
+        expect(
+          (
+            await generation.start(
+              "creator",
+              idea.id,
+              {
+                language: "hi",
+                platform: idea.platformId,
+                durationSeconds: 45,
+                outputs: ["hooks", "script", "cta"],
+                tone: "friendly",
+              },
+              "handoff-key",
+            )
+          ).operationId,
+        ).toBe(operation.operationId);
+        const before = generationStore.operations.size;
+        await expect(
+          generation.start(
+            "creator",
+            "unknown-idea",
+            {
+              language: "hi",
+              platform: idea.platformId,
+              durationSeconds: 45,
+              outputs: ["script"],
+              tone: "friendly",
+            },
+            "missing-key",
+          ),
+        ).rejects.toMatchObject({ status: 404 });
+        expect(generationStore.operations.size).toBe(before);
+        store.evidence.set(idea.id, []);
+        expect(await generationStore.listEvidence(idea.id)).toEqual([]);
+      } finally {
+        await app.close();
+      }
+    },
+  );
 
   it("preserves creator scoping when a catalogue idea is private", async () => {
     const store = new InMemoryGenerationStore(undefined, {

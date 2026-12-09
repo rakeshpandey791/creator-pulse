@@ -84,3 +84,9 @@ The critical path is source feasibility → retrieval → claim checking → cre
 `IGP-01` feasibility → `IGP-02` connection → `IGP-03` video handoff → `IGP-04` durable publishing → `IGP-05` creator flow → `IGP-06` QA and Meta review package → `IGP-07` staged release.
 
 External dependencies are an approved team-managed professional test account, Meta app configuration, an externally reachable staging HTTPS endpoint, and Meta review and verification for external accounts. Existing video release gates apply to rollout. [Phase 1 specification](../engineering/INSTAGRAM_REELS_PHASE1.md).
+
+## 7. Creator experience quality
+
+`QLT-01` Today recovery → `QLT-02` Explore relevance → `QLT-03` script baseline → `QLT-04` spoken draft quality → `QLT-05` visual prototype and review → `QLT-06` shared renderer → `QLT-07` journey QA.
+
+Start with the discovery feedback. Evaluate visual samples against the same approved narration and captions. Existing live publishing approvals and unrelated RAG expansion gates remain separate. [Quality plan](../engineering/CREATOR_EXPERIENCE_QUALITY.md).

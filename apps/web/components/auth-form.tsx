@@ -38,7 +38,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         cause instanceof ApiError
           ? cause.message
           : cause instanceof TypeError
-            ? "CreatorPulse is having trouble connecting. Please try again in a moment."
+            ? "ReelRahi is having trouble connecting. Please try again in a moment."
             : "We could not complete that request. Try again.",
       );
     } finally {

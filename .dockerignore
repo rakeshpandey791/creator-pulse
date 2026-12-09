@@ -2,11 +2,17 @@
 .env.*
 !.env.example
 node_modules/
+**/node_modules/
 dist/
+**/dist/
+**/*.tsbuildinfo
 coverage/
 .next/
 .next-dev/
 .next-e2e/
+**/.next/
+**/.next-dev/
+**/.next-e2e/
 .ci-artifacts/
 **/.video-media/
 video-media/

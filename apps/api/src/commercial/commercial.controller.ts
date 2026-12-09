@@ -1,4 +1,12 @@
-import { Body, Controller, Get, Headers, Inject, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Inject,
+  Post,
+  ServiceUnavailableException,
+} from "@nestjs/common";
 import { IdentityService } from "../identity/identity.service.js";
 import {
   CommercialService,
@@ -33,6 +41,8 @@ export class CommercialController {
     @Headers("authorization") authorization?: string,
     @Headers("idempotency-key") idempotencyKey?: string,
   ) {
+    if (process.env.LIVE_DEPLOYMENT === "true")
+      throw new ServiceUnavailableException("Checkout is not available yet");
     const user = await this.identity.authenticate(bearerToken(authorization));
     return this.commercial.checkout(
       user.id,
@@ -61,6 +71,8 @@ export class CommercialController {
     body: { providerTransactionId?: string; status?: "succeeded" | "failed" },
     @Headers("x-payment-webhook-secret") secret?: string,
   ) {
+    if (process.env.LIVE_DEPLOYMENT === "true")
+      throw new ServiceUnavailableException("Checkout is not available yet");
     if (
       (process.env.MOCK_PAYMENT_WEBHOOK_SECRET ?? "local-payment-webhook") !==
       secret

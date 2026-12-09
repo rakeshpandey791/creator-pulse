@@ -96,6 +96,19 @@ export class ApiGeminiGenerationProvider
 
   async generateIdeas(request: IdeaGenerationRequest) {
     const query = bounded(request.query ?? "", 300);
+    const platform = new Map([
+      ["7f4e5c8b-3f7b-4f2a-9b31-000000000001", "Instagram"],
+      ["7f4e5c8b-3f7b-4f2a-9b31-000000000002", "YouTube"],
+      ["7f4e5c8b-3f7b-4f2a-9b31-000000000003", "Facebook"],
+    ]).get(request.platformId ?? "");
+    const niche = new Map([
+      ["5f4e5c8b-3f7b-4f2a-9b31-000000000001", "fitness"],
+      ["5f4e5c8b-3f7b-4f2a-9b31-000000000002", "food"],
+      ["5f4e5c8b-3f7b-4f2a-9b31-000000000003", "finance"],
+      ["5f4e5c8b-3f7b-4f2a-9b31-000000000004", "education"],
+      ["5f4e5c8b-3f7b-4f2a-9b31-000000000005", "entertainment"],
+      ["5f4e5c8b-3f7b-4f2a-9b31-000000000006", "lifestyle"],
+    ]).get(request.nicheId ?? "");
     const language = request.languageId
       ? getLanguage(request.languageId)
       : null;
@@ -104,8 +117,16 @@ export class ApiGeminiGenerationProvider
         "Generate exactly five practical short-video idea starters for a creator.",
         "Return JSON only as { ideas: [{ title, summary, audienceAngle, recommendedAction }] }.",
         "Each idea must be distinct, specific, and easy to record. Use natural phrasing, concrete titles, and established terminology.",
+        "Use different filming treatments such as a worked example, a common mistake and a quick checklist; do not repeat the same angle.",
+        request.creatorContext
+          ? `<creator-context>${bounded(request.creatorContext, 1000)}</creator-context>`
+          : "",
         "Do not return IDs, taxonomy codes, URLs, unsupported breaking-news claims, or vague filler.",
         language ? `Write in ${language.name}.` : "",
+        platform ? `The intended platform is ${platform}.` : "",
+        niche
+          ? `The creator's selected focus is ${niche}; the explicit search topic takes precedence.`
+          : "",
         ...(query
           ? [
               `<search-query>${query}</search-query>`,

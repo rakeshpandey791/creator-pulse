@@ -195,7 +195,7 @@ test("Library → connect → same export review → saved status and Reel recei
   await expect(await popup).toHaveURL(f.receipt.permalink);
   const downloaded = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download video (MP4)" }).click();
-  expect((await downloaded).suggestedFilename()).toBe("creatorpulse-video.mp4");
+  expect((await downloaded).suggestedFilename()).toBe("reelrahi-video.mp4");
   expect(posts).toBe(1);
 });
 

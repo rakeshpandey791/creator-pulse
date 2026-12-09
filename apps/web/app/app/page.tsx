@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   ApiError,
   discoveryApi,
@@ -13,33 +13,38 @@ import {
   EmptyDiscovery,
   IdeaCardView,
   LoadingFeed,
+  taxonomyLabel,
 } from "../../components/discovery-ui";
+
+const OWN_TOPIC = "/app/explore?compose=1&mode=own-topic";
 
 export default function TodayPage() {
   const [feed, setFeed] = useState<DiscoveryFeed | null>(null);
   const [error, setError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [composeMode, setComposeMode] = useState(false);
-  useEffect(() => {
-    setComposeMode(
-      new URLSearchParams(window.location.search).get("compose") === "1",
-    );
+  const loadFeed = useCallback(async () => {
     const token = getAccessToken();
     if (!token) {
       window.location.href = "/login";
       return;
     }
-    discoveryApi
-      .dailyFeed(token, { limit: 20 })
-      .then(setFeed)
-      .catch((cause) =>
-        setError(
-          cause instanceof ApiError
-            ? cause.message
-            : "We could not load your signal.",
-        ),
+    setError("");
+    setFeed(null);
+    try {
+      setFeed(await discoveryApi.dailyFeed(token, { limit: 20 }));
+    } catch {
+      setError(
+        "We couldn’t load your ideas. Try again or start with a topic of your own.",
       );
+    }
   }, []);
+  useEffect(() => {
+    setComposeMode(
+      new URLSearchParams(window.location.search).get("compose") === "1",
+    );
+    void loadFeed();
+  }, [loadFeed]);
   async function loadMore() {
     if (!feed?.nextCursor || loadingMore) return;
     const token = getAccessToken();
@@ -48,6 +53,7 @@ export default function TodayPage() {
       return;
     }
     setLoadingMore(true);
+    setError("");
     try {
       const next = await discoveryApi.dailyFeed(token, {
         limit: 20,
@@ -55,10 +61,18 @@ export default function TodayPage() {
       });
       setFeed((current) =>
         current
-          ? {
-              ...next,
-              items: [...current.items, ...next.items],
-            }
+          ? current.profileVersion === next.profileVersion
+            ? {
+                ...next,
+                items: [
+                  ...current.items,
+                  ...next.items.filter(
+                    (idea) =>
+                      !current.items.some((item) => item.id === idea.id),
+                  ),
+                ],
+              }
+            : next
           : next,
       );
     } catch (cause) {
@@ -71,6 +85,29 @@ export default function TodayPage() {
       setLoadingMore(false);
     }
   }
+  const context = [
+    feed?.items[0]?.nicheId ?? feed?.context?.nicheIds[0],
+    feed?.items[0]?.languageId ?? feed?.context?.languageIds[0],
+  ]
+    .filter((value): value is string => Boolean(value))
+    .map(taxonomyLabel)
+    .join(" · ");
+  const needsProfile = feed?.fallback.kind === "profile_required";
+
+  function dismissFromFeed(id: string) {
+    if (feed?.items.length === 1) {
+      void loadFeed();
+      return;
+    }
+    setFeed(
+      (current) =>
+        current && {
+          ...current,
+          items: current.items.filter((idea) => idea.id !== id),
+        },
+    );
+  }
+
   return (
     <DiscoveryShell active="today">
       <header className="page-heading page-heading-today">
@@ -83,55 +120,69 @@ export default function TodayPage() {
           <h1>
             {composeMode
               ? "Start with your best next idea."
-              : "Good morning, creator."}
+              : "What should you create today?"}
           </h1>
           <p className="lead">
             {composeMode
               ? "We’ll use your audience and niche to help you choose one idea, then turn it into a script you can record tomorrow."
-              : "High-probability narrative angles for your audience, grounded in what is moving right now."}
+              : "Ideas you can film, matched to your creator profile."}
           </p>
+          {context && <p className="muted-copy">For {context}</p>}
         </div>
-        {!composeMode && (
-          <div className="pulse-status">
-            <span className="pulse-mark" aria-hidden="true">
-              ◉
-            </span>{" "}
-            Editorial pulse updated at 06:00 IST
-          </div>
-        )}
       </header>
-      {!composeMode && (
-        <div className="rhythm-strip">
-          <strong>Your creative rhythm:</strong>
-          <span>
-            <b>6</b> ideas saved this week
-          </span>
-          <span>
-            <b>3</b> scripts in progress
-          </span>
-          <span>
-            <b>2</b> reels ahead of schedule
-          </span>
-          <Link href="/app/explore">Explore all signals →</Link>
-        </div>
-      )}
-      {error && (
+      {error && feed && (
         <div className="error discovery-error" role="alert">
           {error}
         </div>
       )}
       {!feed && !error && <LoadingFeed />}
+      {!feed && error && (
+        <EmptyDiscovery
+          title="Your ideas couldn’t load"
+          message={error}
+          action={
+            <div className="tomorrow-plan-actions">
+              <button
+                className="button button-primary"
+                type="button"
+                onClick={() => void loadFeed()}
+              >
+                Try again
+              </button>
+              <Link className="button button-quiet" href={OWN_TOPIC}>
+                Explore your own topic
+              </Link>
+            </div>
+          }
+        />
+      )}
       {feed && !feed.items.length && (
         <EmptyDiscovery
-          title="Your signal is still forming."
+          title={
+            needsProfile
+              ? "Finish your creator profile"
+              : "No new ideas for your picks right now"
+          }
           message={
-            feed.fallback.message ??
-            "Refresh after your research sources are ready."
+            needsProfile
+              ? "Choose your niche, language and platform so we can find ideas that fit."
+              : "Start with a topic of your own or return to an idea you’ve already saved."
           }
           action={
-            <Link className="button button-quiet" href="/onboarding">
-              Tune your context
-            </Link>
+            needsProfile ? (
+              <Link className="button button-primary" href="/onboarding">
+                Finish setup
+              </Link>
+            ) : (
+              <div className="tomorrow-plan-actions">
+                <Link className="button button-primary" href={OWN_TOPIC}>
+                  Explore your own topic
+                </Link>
+                <Link className="button button-quiet" href="/app/library">
+                  Open Library
+                </Link>
+              </div>
+            )
           }
         />
       )}
@@ -143,11 +194,11 @@ export default function TodayPage() {
               aria-labelledby="tomorrow-plan-title"
             >
               <div className="section-kicker">
-                Your recommended starting point
+                {feed.items[0].starter
+                  ? "Starter idea"
+                  : "Your recommended starting point"}
               </div>
-              <h2 id="tomorrow-plan-title">
-                Plan tomorrow’s post in five simple steps.
-              </h2>
+              <h2 id="tomorrow-plan-title">Plan your next post.</h2>
               <strong>{feed.items[0].title}</strong>
               <p>{feed.items[0].summary}</p>
               <div
@@ -171,7 +222,7 @@ export default function TodayPage() {
                 >
                   Review this idea <span aria-hidden="true">→</span>
                 </Link>
-                <Link className="text-action" href="/app/explore">
+                <Link className="text-action" href={OWN_TOPIC}>
                   I have my own topic
                 </Link>
               </div>
@@ -179,10 +230,16 @@ export default function TodayPage() {
           ) : (
             <div className="feed-section-heading">
               <div>
-                <div className="section-kicker">Featured recommendation</div>
+                <div className="section-kicker">
+                  {feed.items[0].starter
+                    ? "A place to start"
+                    : "Featured recommendation"}
+                </div>
                 <p>Top pick for today</p>
               </div>
-              <span>Curated for your creative direction</span>
+              <Link className="text-action" href={OWN_TOPIC}>
+                Bring your own topic →
+              </Link>
             </div>
           )}
           {!composeMode && (
@@ -192,6 +249,7 @@ export default function TodayPage() {
                   key={idea.id}
                   idea={idea}
                   featured={index === 0}
+                  onDismiss={dismissFromFeed}
                 />
               ))}
             </div>

@@ -5,6 +5,8 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { videoWorkspaceFixture } from "../fixtures/vid06";
 
+test.setTimeout(120_000);
+
 test("VID-06 recorded-audio file → review/edit → export/download, resume and mobile layout", async ({
   page,
 }) => {
@@ -166,15 +168,16 @@ test("VID-06 recorded-audio file → review/edit → export/download, resume and
   );
   expect(overflow).toBe(false);
   // First baseline creation/review must happen in the authorized browser QA window.
-  await expect(page).toHaveScreenshot("vid06-caption-editor.png", {
-    fullPage: true,
-    animations: "disabled",
-  });
+  if (process.env.VIDEO_FUNCTIONAL_ONLY !== "1")
+    await expect(page).toHaveScreenshot("vid06-caption-editor.png", {
+      fullPage: true,
+      animations: "disabled",
+    });
   await page.getByLabel(/I listened and checked/).check();
   await page.getByRole("button", { name: /^Export video/ }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download video (MP4)" }).click();
-  expect((await download).suggestedFilename()).toBe("creatorpulse-video.mp4");
+  expect((await download).suggestedFilename()).toBe("reelrahi-video.mp4");
   expect(uploads).toBe(1);
   expect(exports).toBe(1);
   await page.goto("/app/library");

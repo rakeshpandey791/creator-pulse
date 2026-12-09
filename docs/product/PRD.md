@@ -534,3 +534,16 @@ This is Phase 1 of the publishing workstream, an additive release after the orig
 - **Rollout.** Verify with a team-managed professional account first. Require Meta Advanced Access before enabling accounts the team does not manage. Existing video release gates still apply. Measure completion, time saved versus manual upload, time from a ready export to a confirmed Reel, and unintended or duplicate posts.
 
 See the [Phase 1 specification](../engineering/INSTAGRAM_REELS_PHASE1.md) and [implementation tasks](../project/TASK.md#instagram-reels-publishing-phase-1).
+
+## 22. Creator experience quality
+
+Preserve the approved idea-to-script-to-video journey. Improve the usefulness of each step before expanding the workflow.
+
+| Surface | What the creator should get |
+| --- | --- |
+| Today | A personalized, filmable starting idea. Show honest evidence coverage and give complete profiles an in-context next step when research is sparse. Show onboarding only when it needs completing. |
+| Explore | A way to bring a topic and get distinct angles that fit the creator's preferences and intent. The selected angle should carry through to the script. |
+| Script | A natural, editable spoken draft that stays faithful to the creator brief, covers one useful example and can be read at the selected duration. |
+| Reel | An intelligible visual explanation where the motion reinforces the narration, captions are readable and the exported Reel matches the approved preview. |
+
+Track time to a filmable idea, perceived relevance, edits and time to a recordable draft, and whether viewers can explain the takeaway after one watch. Confirm metrics against the current baseline before rollout. See [quality plan](../engineering/CREATOR_EXPERIENCE_QUALITY.md) and [execution tracker](../project/TASK.md#creator-experience-quality).

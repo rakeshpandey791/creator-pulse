@@ -77,6 +77,9 @@
     "igp01:https": "node scripts/igp01-handoff-check.mjs",
     "igp02:mongo-check": "node --import tsx scripts/igp02-mongo-check.ts"
   },
+  "overrides": {
+    "postcss": "8.5.32"
+  },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^9.17.0",

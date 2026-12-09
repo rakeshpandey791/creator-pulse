@@ -15,7 +15,7 @@ import {
   type ProviderTelemetry,
   type TextGenerationProvider,
 } from "@creator-pulse/contracts";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { AiRoutingError, shortFormGuidance } from "@creator-pulse/ai";
 import { apiLogger, apiMetrics } from "../observability/observability.js";
 import { requestId } from "../observability/request-context.js";
@@ -50,6 +50,7 @@ export type GenerationInput = {
 export type GenerationIdea = {
   _id: string;
   creatorId?: string;
+  canonicalKey?: string;
   title: string;
   summary: string;
   languageId: string;
@@ -57,6 +58,15 @@ export type GenerationIdea = {
   nicheId: string;
   topicId: string;
 };
+
+export function canUseGeneratedIdea(idea: GenerationIdea, creatorId: string) {
+  if (!idea.canonicalKey?.startsWith("ai:owner:")) return true;
+  const ownerKey = createHash("sha256")
+    .update(creatorId)
+    .digest("hex")
+    .slice(0, 24);
+  return idea.canonicalKey.startsWith(`ai:owner:${ownerKey}:`);
+}
 
 export type GenerationEvidence = {
   sourceDocumentId?: string;
@@ -613,7 +623,9 @@ export class InMemoryGenerationStore implements GenerationStore {
   async findIdea(creatorId: string, ideaId: string) {
     const idea =
       this.ideas.get(ideaId) ?? (await this.catalogue?.findIdeaById(ideaId));
-    return idea && (!idea.creatorId || idea.creatorId === creatorId)
+    return idea &&
+      (!idea.creatorId || idea.creatorId === creatorId) &&
+      canUseGeneratedIdea(idea, creatorId)
       ? { ...idea }
       : null;
   }
