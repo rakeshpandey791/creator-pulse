@@ -17,7 +17,8 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { pipeline } from "node:stream/promises";
 import { Writable } from "node:stream";
 
@@ -26,6 +27,7 @@ const fixedHeaderLength = 37;
 const tagLength = 16;
 const toolsImage =
   "mongo:7@sha256:9896df581dfd0718b7abe112f4c37598d0986c54060e4ec1384997e6503c8c71";
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 function keyFor(salt) {
   const secret = process.env.BACKUP_ENCRYPTION_KEY;
@@ -42,7 +44,7 @@ async function externalDirectory(value) {
       "LIVE03_BACKUP_DIR must be an existing absolute directory outside the repository",
     );
   const dir = await realpath(value);
-  const project = await realpath(process.cwd());
+  const project = await realpath(repositoryRoot);
   const rel = relative(project, dir);
   if (!rel || (!rel.startsWith("..") && !isAbsolute(rel)))
     throw new Error("Backup directory must be outside the repository");

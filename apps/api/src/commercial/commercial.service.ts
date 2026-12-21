@@ -115,6 +115,10 @@ export interface CommercialStore {
     creatorId: string,
     now: Date,
   ): Promise<Subscription | null>;
+  findInternalSubscription(
+    creatorId: string,
+    periodStart: Date,
+  ): Promise<Subscription | null>;
   createSubscription(subscription: Subscription): Promise<Subscription>;
   updateSubscription(
     subscriptionId: string,
@@ -233,7 +237,16 @@ export class CommercialService implements GenerationCreditPolicy {
       await this.store.createSubscription(subscription);
     } catch {
       if (await this.store.findActiveSubscription(creatorId, now)) return;
-      throw new Error("Could not create creator entitlement");
+      const previous = await this.store.findInternalSubscription(
+        creatorId,
+        periodStart,
+      );
+      if (!previous || previous.status !== "cancelled")
+        throw new Error("Could not create creator entitlement");
+      await this.store.updateSubscription(previous._id, {
+        status: "active",
+        updatedAt: now,
+      });
     }
     const referenceKey = `grant:${creatorId}:${periodStart.toISOString()}:${plan.version}`;
     if (await this.store.findCreditByReference(creatorId, referenceKey)) return;
@@ -596,7 +609,23 @@ export class InMemoryCommercialStore implements CommercialStore {
     );
   }
 
+  async findInternalSubscription(creatorId: string, periodStart: Date) {
+    return (
+      [...this.subscriptions.values()].find(
+        (subscription) =>
+          subscription.creatorId === creatorId &&
+          subscription.provider === "internal" &&
+          subscription.periodStart.getTime() === periodStart.getTime(),
+      ) ?? null
+    );
+  }
+
   async createSubscription(subscription: Subscription) {
+    const previous = await this.findInternalSubscription(
+      subscription.creatorId,
+      subscription.periodStart,
+    );
+    if (previous) throw new Error("Internal subscription already exists");
     const existing = await this.findActiveSubscription(
       subscription.creatorId,
       subscription.periodStart,
@@ -694,6 +723,14 @@ export class MongoCommercialStore implements CommercialStore {
       creatorId,
       status: { $in: ["active", "trialing", "manual"] },
       periodEnd: { $gt: now },
+    });
+  }
+
+  findInternalSubscription(creatorId: string, periodStart: Date) {
+    return this.db.collection<Subscription>("creator_subscriptions").findOne({
+      creatorId,
+      provider: "internal",
+      periodStart,
     });
   }
 

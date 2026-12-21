@@ -10,6 +10,12 @@ The live Compose stack is separate from local development and is not yet deploye
 4. The worker uses `http://api:3001` inside the private Compose network and Redis's internal service name. Health checks cover the web and API HTTP endpoints, Redis ping and worker readiness file. The worker marker signals initial startup only; it does not establish ongoing queue or downstream-provider health. Set up separate monitoring and test dependency failures and recovery before release.
 5. Caddy obtains public TLS certificates only when valid DNS, reachable ports and the provider's issuance requirements are satisfied. Confirm firewall rules and TLS after deployment. The Compose file and Caddyfile alone do not provision DNS, certificates, cloud resources or external dependencies.
 
+For the 2–3 user ReelRahi beta, export `BETA_INVITES_ENABLED=true` before building the web image and starting Compose. Set `BETA_SIGNUP_EMAILS` to the comma-separated list of invited addresses and `BETA_SIGNUP_CODE` to a randomly generated code of at least 32 characters in the private API environment file. The web signup form asks for the code and the API requires both the code and an invited email address before creating an account. Share the code privately with the testers. The code and email list are runtime configuration and must stay out of build arguments and source control.
+
+The deployed Oracle micro beta uses systemd and a loopback-only API and Redis connection. Set `LIVE_HOST_NETWORK=loopback` only for that topology. The beta can run without a reset-mail webhook, and the invitation build hides the password reset link. The API returns service unavailable for password reset when the mail adapter is absent. See [the beta deployment notes](LIVE-03_PERSISTENCE_RECOVERY.md) for the active deployment.
+
+The proxy serves the homepage and account entry pages with `Cache-Control: no-store` so users reopening them receive the current web build. If an open tab still submits to a previous API hostname after a deployment, reload the page before using the form again.
+
 For rollback, keep the previous verified image digests, environment/config snapshot and data backups. Restore those artifacts and routing only after checking schema compatibility; do not overwrite newer data or revoke working keys. Build tags identify images locally but are not immutable: record content digests and the exact reviewed source commit before deployment.
 
 ## Verification and remaining work

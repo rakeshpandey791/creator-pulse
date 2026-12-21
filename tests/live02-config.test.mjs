@@ -24,6 +24,24 @@ test("live API and worker accept complete isolated configuration", () => {
   assert.deepEqual(validateLiveConfig("worker", valid), []);
 });
 
+test("live recovery requires a Resend key and a sender on the public web domain", () => {
+  const resend = {
+    ...valid,
+    PASSWORD_RESET_MAIL_WEBHOOK_URL: "",
+    PASSWORD_RESET_MAIL_PROVIDER: "resend",
+    PASSWORD_RESET_FROM: "recovery@mail.staging.example.com",
+    RESEND_API_KEY: "synthetic-resend-key",
+  };
+  assert.deepEqual(validateLiveConfig("api", resend), []);
+  const errors = validateLiveConfig("api", {
+    ...resend,
+    PASSWORD_RESET_FROM: "recovery@other.example",
+    RESEND_API_KEY: "",
+  });
+  assert.ok(errors.some((error) => error.includes("PASSWORD_RESET_FROM")));
+  assert.ok(errors.some((error) => error.includes("RESEND_API_KEY")));
+});
+
 test("live API rejects missing secrets, localhost origins, and fake AI", () => {
   const errors = validateLiveConfig("api", {
     ...valid,

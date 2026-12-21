@@ -14,6 +14,9 @@ export default function HelpPage() {
           </p>
         </div>
       </div>
+      <p>
+        <Link href="/support">Contact support or request account deletion</Link>
+      </p>
       <Link className="button button-primary" href="/app">
         Back to Today →
       </Link>

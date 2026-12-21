@@ -33,7 +33,7 @@ expectedCollections.forEach((name) =>
   assert(actualCollections.includes(name), `missing collection: ${name}`),
 );
 assert(db.niches.countDocuments() === 6, "niche seed count");
-assert(db.languages.countDocuments() === 7, "language seed count");
+assert(db.languages.countDocuments() === 8, "language seed count");
 assert(db.platforms.countDocuments() === 3, "platform seed count");
 assert(db.content_topics.countDocuments() >= 3, "demo topic seed count");
 assert(db.content_ideas.countDocuments() >= 3, "demo idea seed count");
@@ -72,6 +72,38 @@ assert(
 assert(
   hasIndex("creator_feedback", { ideaId: 1, createdAt: -1 }),
   "idea feedback index",
+);
+
+const entitlementIndexes = db.creator_subscriptions.getIndexes();
+assert(
+  entitlementIndexes.some(
+    (index) =>
+      index.name === "creator_subscriptions_external_id" &&
+      index.unique === true &&
+      index.partialFilterExpression?.providerSubscriptionId?.$type === "string",
+  ),
+  "subscriptions without a provider ID must be excluded from external uniqueness",
+);
+assert(
+  entitlementIndexes.some(
+    (index) =>
+      index.name === "creator_subscriptions_internal_period" &&
+      index.unique === true &&
+      index.key.creatorId === 1 &&
+      index.key.periodStart === 1 &&
+      index.partialFilterExpression?.provider === "internal",
+  ),
+  "one internal entitlement per creator and period",
+);
+assert(
+  !entitlementIndexes.some(
+    (index) =>
+      index.sparse === true &&
+      index.unique === true &&
+      index.key.provider === 1 &&
+      index.key.providerSubscriptionId === 1,
+  ),
+  "the legacy sparse external subscription index must be absent",
 );
 
 try {

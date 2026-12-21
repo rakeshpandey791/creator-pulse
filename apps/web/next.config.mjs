@@ -4,11 +4,20 @@ const devDistDir =
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  logging: { incomingRequests: { ignore: [/\/instagram\/callback/] } },
+  logging: {
+    incomingRequests: { ignore: [/\/instagram\/callback/, /\/reset-password/] },
+  },
   async headers() {
     return [
       {
         source: "/instagram/callback",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
+      {
+        source: "/reset-password",
         headers: [
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "Cache-Control", value: "no-store" },

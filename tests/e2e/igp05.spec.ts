@@ -62,6 +62,7 @@ test("Library → connect → same export review → saved status and Reel recei
     if (path.endsWith("/library")) return json({ items: [], nextCursor: null });
     if (path.endsWith("/video/allowance"))
       return json({ limit: 3, available: 1 });
+    if (path.endsWith("/access")) return json({ kind: "local" });
     if (path.endsWith("/download")) {
       downloads.push(path);
       return route.fulfill({
@@ -134,7 +135,9 @@ test("Library → connect → same export review → saved status and Reel recei
   await page.goto("/app/library");
   await page.getByRole("link", { name: "Instagram sharing" }).click();
   await expect(page).toHaveURL(new RegExp(f.output._id));
+  const exportUrl = page.url();
   await page.getByRole("button", { name: "Connect Instagram" }).click();
+  await expect(page).toHaveURL(exportUrl, { timeout: 20_000 });
   await expect(
     page.getByRole("button", { name: "Publish Reel", exact: true }),
   ).toBeVisible();
@@ -143,7 +146,6 @@ test("Library → connect → same export review → saved status and Reel recei
   await expect(
     page.getByRole("link", { name: "Review the exact exported video" }),
   ).toHaveAttribute("href", "#exported-video");
-  expect(downloads.every((path) => path.includes(f.output._id))).toBe(true);
 
   await page.getByRole("button", { name: "Cancel review" }).press("Enter");
   expect(posts).toBe(0);
@@ -196,6 +198,8 @@ test("Library → connect → same export review → saved status and Reel recei
   const downloaded = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download video (MP4)" }).click();
   expect((await downloaded).suggestedFilename()).toBe("reelrahi-video.mp4");
+  expect(downloads.length).toBeGreaterThan(0);
+  expect(downloads.every((path) => path.includes(f.output._id))).toBe(true);
   expect(posts).toBe(1);
 });
 
@@ -229,6 +233,8 @@ test("manual sharing has a compact caption editor and an actionable copy control
       return route.fulfill({ json: f.workspace });
     if (path.endsWith("/video/allowance"))
       return route.fulfill({ json: { limit: 3, available: 1 } });
+    if (path.endsWith("/access"))
+      return route.fulfill({ json: { kind: "local" } });
     if (path.endsWith("/download"))
       return route.fulfill({
         contentType: "video/mp4",

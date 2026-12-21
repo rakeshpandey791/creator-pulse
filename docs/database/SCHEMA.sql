@@ -346,7 +346,22 @@ createValidated("creator_subscriptions", {
   createdAt: utcDate, updatedAt: utcDate
 }, ["_id", "creatorId", "planId", "status", "periodStart", "periodEnd", "creditsGranted", "createdAt", "updatedAt"], [
   { keys: { creatorId: 1, status: 1, periodEnd: -1 } },
-  { keys: { provider: 1, providerSubscriptionId: 1 }, options: { sparse: true, unique: true } }
+  {
+    keys: { provider: 1, providerSubscriptionId: 1 },
+    options: {
+      name: "creator_subscriptions_external_id",
+      unique: true,
+      partialFilterExpression: { providerSubscriptionId: { $type: "string" } }
+    }
+  },
+  {
+    keys: { creatorId: 1, periodStart: 1 },
+    options: {
+      name: "creator_subscriptions_internal_period",
+      unique: true,
+      partialFilterExpression: { provider: "internal" }
+    }
+  }
 ]);
 
 createValidated("credit_ledger", {

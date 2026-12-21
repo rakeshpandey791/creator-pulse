@@ -10,7 +10,7 @@ const mongo = `${network}-mongo`;
 const redis = `${network}-redis`;
 const runner = `${network}-test`;
 const image = process.env.VID05_WORKER_IMAGE ?? "creatorpulse-vid05-worker";
-const output = resolve(".ci-artifacts/vid05");
+const output = resolve(process.env.VID05_LIVE_OUTPUT ?? ".ci-artifacts/vid05");
 mkdirSync(output, { recursive: true });
 const docker = (args) => execFileSync("docker", args, { stdio: "inherit" });
 try {

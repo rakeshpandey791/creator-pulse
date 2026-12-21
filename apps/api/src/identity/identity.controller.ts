@@ -18,12 +18,19 @@ export class IdentityController {
 
   @Post("signup")
   signup(
-    @Body() body: { email?: string; password?: string; displayName?: string },
+    @Body()
+    body: {
+      email?: string;
+      password?: string;
+      displayName?: string;
+      inviteCode?: string;
+    },
   ) {
     return this.identity.signup(
       body.email ?? "",
       body.password ?? "",
       body.displayName,
+      body.inviteCode,
     );
   }
 

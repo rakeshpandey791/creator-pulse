@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "../components/brand";
+import { PolicyLinks } from "../components/policy-page";
 
 export default function HomePage() {
   return (
@@ -41,6 +42,9 @@ export default function HomePage() {
           </p>
         </aside>
       </section>
+      <footer className="policy-footer">
+        <PolicyLinks />
+      </footer>
     </main>
   );
 }

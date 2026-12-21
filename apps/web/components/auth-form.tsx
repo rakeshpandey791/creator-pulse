@@ -10,8 +10,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const inviteBeta = process.env.NEXT_PUBLIC_BETA_INVITES === "true";
+  const inviteRequired = mode === "signup" && inviteBeta;
+  const resetAvailable =
+    !inviteBeta || process.env.NEXT_PUBLIC_PASSWORD_RESET_ENABLED === "true";
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     setError("");
@@ -20,12 +25,19 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       return setError("Use at least 8 characters for your password.");
     if (mode === "signup" && !displayName.trim())
       return setError("Tell us your name to personalize your workspace.");
+    if (inviteRequired && !inviteCode.trim())
+      return setError("Enter your beta access code.");
     setBusy(true);
     try {
       const response =
         mode === "login"
           ? await authApi.login(email, password)
-          : await authApi.signup(email, password, displayName.trim());
+          : await authApi.signup(
+              email,
+              password,
+              displayName.trim(),
+              inviteRequired ? inviteCode.trim() : undefined,
+            );
       storeAuth(response);
       if (mode === "login") {
         const profile = await authApi.profile(response.accessToken);
@@ -78,6 +90,18 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         />
         <span className="helper">At least 8 characters.</span>
       </label>
+      {inviteRequired && (
+        <label className="field">
+          Beta access code
+          <input
+            type="password"
+            value={inviteCode}
+            onChange={(e) => setInviteCode(e.target.value)}
+            autoComplete="off"
+            required
+          />
+        </label>
+      )}
       {error && (
         <div className="error" role="alert">
           {error}
@@ -90,7 +114,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             ? "Sign in →"
             : "Create my workspace →"}
       </button>
-      {mode === "login" && (
+      {mode === "login" && resetAvailable && (
         <Link className="helper" href="/recover">
           Forgot your password?
         </Link>

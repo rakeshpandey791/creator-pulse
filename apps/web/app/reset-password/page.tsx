@@ -14,7 +14,13 @@ export default function ResetPasswordPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setToken(new URLSearchParams(window.location.search).get("token") ?? "");
+    const url = new URL(window.location.href);
+    const resetToken =
+      new URLSearchParams(url.hash.slice(1)).get("token") ??
+      url.searchParams.get("token");
+    if (!resetToken) return;
+    setToken(resetToken);
+    window.history.replaceState(window.history.state, "", url.pathname);
   }, []);
 
   async function submit(event: React.FormEvent) {

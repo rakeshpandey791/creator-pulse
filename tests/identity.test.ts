@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { InMemoryIdentityRepositories } from "../apps/api/src/identity/in-memory-identity-repositories.js";
 import { IdentityService } from "../apps/api/src/identity/identity.service.js";
-import { DevelopmentMailSink } from "../apps/api/src/identity/password-reset-mailer.js";
+import {
+  DevelopmentMailSink,
+  ResendPasswordResetMailer,
+} from "../apps/api/src/identity/password-reset-mailer.js";
 
 function service() {
   const repositories = new InMemoryIdentityRepositories();
@@ -111,6 +114,7 @@ describe("identity lifecycle", () => {
 
   it("keeps recovery requests indistinguishable and resets once", async () => {
     const repositories = new InMemoryIdentityRepositories();
+    const auditInsert = vi.spyOn(repositories.auditLogs, "insert");
     const mailer = new DevelopmentMailSink();
     const identity = new IdentityService(
       {
@@ -135,6 +139,8 @@ describe("identity lifecycle", () => {
     );
     expect(known).toEqual(unknown);
     expect(mailer.messages).toHaveLength(1);
+    expect(auditInsert.mock.calls[0]![0]).not.toHaveProperty("actorId");
+    expect(auditInsert.mock.calls[1]![0]).not.toHaveProperty("metadata");
     await identity.resetPassword(mailer.messages[0]!.token, "new password");
     await expect(
       identity.resetPassword(mailer.messages[0]!.token, "new password"),
@@ -155,5 +161,60 @@ describe("identity lifecycle", () => {
     await expect(
       identity.requestPasswordReset("creator@example.com", "same-ip"),
     ).rejects.toThrow("Too many recovery attempts");
+  });
+
+  it("rejects an expired recovery token without changing the password", async () => {
+    const mailer = new DevelopmentMailSink();
+    const identity = new IdentityService(
+      new InMemoryIdentityRepositories(),
+      mailer,
+    );
+    const password = "original password";
+    await identity.signup("creator@example.com", password);
+    await identity.requestPasswordReset("creator@example.com");
+    const { token, expiresAt } = mailer.messages[0]!;
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(expiresAt.getTime() + 1));
+      await expect(
+        identity.resetPassword(token, "replacement password"),
+      ).rejects.toThrow("Invalid or expired");
+      await expect(
+        identity.login("creator@example.com", password),
+      ).resolves.toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("sends a fragment-based reset link and keeps delivery errors out of the response", async () => {
+    const send = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response("Internal provider details", { status: 503 }),
+    );
+    vi.stubGlobal("fetch", send);
+    try {
+      const mailer = new ResendPasswordResetMailer(
+        "synthetic-key",
+        "recovery@mail.reelrahi.com",
+        "reelrahi.com",
+      );
+      const repositories = new InMemoryIdentityRepositories();
+      const identity = new IdentityService(repositories, mailer);
+      await identity.signup("creator@example.com", "original password");
+      const unknown = await identity.requestPasswordReset("missing@example.com");
+      const known = await identity.requestPasswordReset("creator@example.com");
+      expect(known).toEqual(unknown);
+      expect(send).toHaveBeenCalledTimes(1);
+      const [destination, options] = send.mock.calls[0]!;
+      expect(destination).toBe("https://api.resend.com/emails");
+      expect(options?.redirect).toBe("error");
+      const message = JSON.parse(String(options?.body));
+      expect(message.to).toEqual(["creator@example.com"]);
+      expect(message.text).toMatch(
+        /https:\/\/reelrahi\.com\/reset-password#token=[\w-]+/,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

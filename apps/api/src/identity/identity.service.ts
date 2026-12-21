@@ -1,8 +1,10 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
@@ -60,6 +62,10 @@ export class IdentityService {
     string,
     { count: number; resetAt: number }
   >();
+  private readonly betaSignupCode = process.env.BETA_SIGNUP_CODE;
+  private readonly betaSignupEmails = process.env.BETA_SIGNUP_EMAILS?.split(",")
+    .map(normalizeEmail)
+    .filter(Boolean);
   private readonly secret =
     process.env.AUTH_SECRET ??
     (process.env.NODE_ENV === "production"
@@ -70,13 +76,18 @@ export class IdentityService {
 
   constructor(
     private readonly repositories: IdentityRepositories,
-    private readonly mailer: PasswordResetMailer,
+    private readonly mailer: PasswordResetMailer | null,
   ) {}
 
   async requestPasswordReset(
     email: string,
     key = "unknown",
   ): Promise<{ message: string }> {
+    if (!this.mailer) {
+      throw new ServiceUnavailableException(
+        "Password reset is unavailable during this beta. Please contact the beta organizer.",
+      );
+    }
     try {
       this.assertRecoveryRateLimited(key);
     } catch (error) {
@@ -102,16 +113,27 @@ export class IdentityService {
           createdAt: now,
           updatedAt: now,
         });
+      } catch (error) {
+        await this.audit("password_recovery_requested", "failure", user._id);
+        throw error;
+      }
+      let delivered = false;
+      try {
         await this.mailer.sendPasswordReset({
           to: user.emailNormalized,
           token,
           expiresAt,
         });
-        await this.audit("password_recovery_requested", "success", user._id);
-      } catch (error) {
-        await this.audit("password_recovery_requested", "failure", user._id);
-        throw error;
+        delivered = true;
+      } catch {
+        // A delivery failure must not reveal that an account exists.
       }
+      await this.audit(
+        "password_recovery_requested",
+        delivered ? "success" : "failure",
+        user._id,
+        delivered ? undefined : { mailDeliveryFailed: true },
+      );
     } else {
       await this.audit("password_recovery_requested", "success", undefined, {
         accountFound: false,
@@ -166,9 +188,21 @@ export class IdentityService {
     email: string,
     password: string,
     displayName?: string,
+    inviteCode?: string,
   ): Promise<AuthTokens & { user: MeResponse }> {
     const emailNormalized = normalizeEmail(email);
     validateCredentials(emailNormalized, password);
+    if (
+      (this.betaSignupEmails || this.betaSignupCode) &&
+      (!this.betaSignupEmails?.includes(emailNormalized) ||
+        !this.betaSignupCode ||
+        typeof inviteCode !== "string" ||
+        !safeEqual(inviteCode.trim(), this.betaSignupCode))
+    ) {
+      throw new ForbiddenException(
+        "Use your invited email address and beta access code to sign up.",
+      );
+    }
     if (await this.repositories.users.findSafeByEmail(emailNormalized)) {
       throw new ConflictException("An account with this email already exists");
     }
@@ -412,10 +446,10 @@ export class IdentityService {
       _id: randomUUID(),
       eventType: "auth.recovery",
       actorType: actorId ? "user" : "system",
-      actorId,
+      ...(actorId ? { actorId } : {}),
       action,
       result,
-      metadata,
+      ...(metadata ? { metadata } : {}),
       occurredAt: now,
       createdAt: now,
       updatedAt: now,

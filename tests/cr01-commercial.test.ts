@@ -57,6 +57,23 @@ describe("CR-01 commercial policy", () => {
     expect(store.credits).toHaveLength(2);
   });
 
+  it("restores a cancelled free entitlement without granting credits twice", async () => {
+    const store = new InMemoryCommercialStore();
+    const service = new CommercialService(
+      store,
+      () => new Date("2026-11-13T12:00:00.000Z"),
+    );
+    await service.ensureEntitlement("creator-1");
+    await service.cancelSubscription("creator-1");
+
+    const credits = await service.getCredits("creator-1");
+
+    expect(credits.balance).toBe(12);
+    expect(store.credits).toHaveLength(1);
+    expect([...store.subscriptions.values()]).toHaveLength(1);
+    expect([...store.subscriptions.values()][0]?.status).toBe("active");
+  });
+
   it("does not double-grant a seeded welcome credit", async () => {
     const store = new InMemoryCommercialStore();
     store.credits.push({

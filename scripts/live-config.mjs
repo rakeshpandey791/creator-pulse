@@ -45,6 +45,7 @@ export function validateLiveConfig(role, env) {
     return errors;
   }
   for (const key of ["MONGODB_URI", "MONGODB_DB", "REDIS_URL"]) need(key);
+  const sameHost = env.LIVE_HOST_NETWORK === "loopback";
   for (const [key, protocols] of [
     ["MONGODB_URI", ["mongodb:", "mongodb+srv:"]],
     ["REDIS_URL", ["redis:", "rediss:"]],
@@ -64,7 +65,12 @@ export function validateLiveConfig(role, env) {
         throw new Error("invalid");
       for (const server of servers) {
         const host = new URL(`http://${server}`).hostname;
-        if (!host || /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(host))
+        const localRedis =
+          key === "REDIS_URL" && sameHost && host === "127.0.0.1";
+        if (
+          !host ||
+          (!localRedis && /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(host))
+        )
           throw new Error("invalid");
       }
     } catch {
@@ -78,7 +84,11 @@ export function validateLiveConfig(role, env) {
         errors.push(
           "REDIS_URL must include an authentication secret of at least 32 characters",
         );
-      if (redis.protocol === "redis:" && redis.hostname !== "redis")
+      if (
+        redis.protocol === "redis:" &&
+        redis.hostname !== "redis" &&
+        !(sameHost && redis.hostname === "127.0.0.1")
+      )
         errors.push(
           "REDIS_URL must use TLS outside the private Compose Redis service",
         );
@@ -95,7 +105,8 @@ export function validateLiveConfig(role, env) {
         !["http:", "https:"].includes(url.protocol) ||
         url.username ||
         url.password ||
-        /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(url.hostname)
+        (!(sameHost && url.hostname === "127.0.0.1") &&
+          /^(localhost|127\.|\[::1\]|0\.0\.0\.0)/i.test(url.hostname))
       )
         throw new Error("invalid");
     } catch {
@@ -104,7 +115,50 @@ export function validateLiveConfig(role, env) {
   }
   if (role === "api") {
     secret("AUTH_SECRET");
-    httpsUrl("PASSWORD_RESET_MAIL_WEBHOOK_URL");
+    if (env.BETA_INVITES_ENABLED === "true") {
+      secret("BETA_SIGNUP_CODE");
+      const emails = (env.BETA_SIGNUP_EMAILS ?? "")
+        .split(",")
+        .map((email) => email.trim().toLowerCase());
+      if (
+        emails.length > 3 ||
+        emails.some((email) => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ||
+        new Set(emails).size !== emails.length
+      ) {
+        errors.push(
+          "BETA_SIGNUP_EMAILS must contain one to three distinct email addresses",
+        );
+      }
+    } else if (
+      env.BETA_SIGNUP_EMAILS !== undefined ||
+      env.BETA_SIGNUP_CODE !== undefined
+    ) {
+      errors.push(
+        "Set BETA_INVITES_ENABLED=true to build the beta signup form",
+      );
+    }
+    const mailProvider = env.PASSWORD_RESET_MAIL_PROVIDER;
+    if (mailProvider && mailProvider !== "resend" && mailProvider !== "webhook")
+      errors.push("PASSWORD_RESET_MAIL_PROVIDER must be resend or webhook");
+    if (mailProvider === "resend") {
+      need("RESEND_API_KEY");
+      const sender = env.PASSWORD_RESET_FROM ?? "";
+      const senderDomain = sender.split("@").at(-1)?.toLowerCase();
+      const domain = env.PUBLIC_WEB_HOST?.toLowerCase();
+      if (
+        !domain ||
+        !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/u.test(sender) ||
+        (senderDomain !== domain && !senderDomain?.endsWith(`.${domain}`))
+      )
+        errors.push("PASSWORD_RESET_FROM must be an address on the web domain");
+    } else if (
+      mailProvider === "webhook" ||
+      env.BETA_INVITES_ENABLED !== "true" ||
+      env.PASSWORD_RESET_MAIL_WEBHOOK_URL ||
+      env.PASSWORD_RESET_ENABLED === "true"
+    ) {
+      httpsUrl("PASSWORD_RESET_MAIL_WEBHOOK_URL");
+    }
     const origins = (env.CORS_ORIGINS ?? "")
       .split(",")
       .map((x) => x.trim())

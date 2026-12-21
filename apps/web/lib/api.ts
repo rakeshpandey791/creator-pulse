@@ -445,10 +445,15 @@ async function refreshAccessToken() {
 type AuthTokens = Pick<AuthResponse, "accessToken" | "refreshToken">;
 
 export const authApi = {
-  signup: (email: string, password: string, displayName: string) =>
+  signup: (
+    email: string,
+    password: string,
+    displayName: string,
+    inviteCode?: string,
+  ) =>
     request<AuthResponse>("/auth/signup", {
       method: "POST",
-      body: JSON.stringify({ email, password, displayName }),
+      body: JSON.stringify({ email, password, displayName, inviteCode }),
     }),
   login: (email: string, password: string) =>
     request<AuthResponse>("/auth/login", {

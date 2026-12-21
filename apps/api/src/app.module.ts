@@ -67,7 +67,9 @@ import {
 } from "./identity/identity.service.js";
 import {
   DevelopmentMailSink,
+  ResendPasswordResetMailer,
   WebhookPasswordResetMailer,
+  type PasswordResetMailer,
 } from "./identity/password-reset-mailer.js";
 import { LanguageController } from "./language/language.controller.js";
 import { SafetyController } from "./safety/safety.controller.js";
@@ -708,8 +710,21 @@ export class HealthController {
       provide: PASSWORD_RESET_MAILER,
       useFactory: () => {
         if (process.env.NODE_ENV === "production") {
+          const provider = process.env.PASSWORD_RESET_MAIL_PROVIDER;
+          if (provider === "resend") {
+            return new ResendPasswordResetMailer(
+              process.env.RESEND_API_KEY ?? "",
+              process.env.PASSWORD_RESET_FROM ?? "",
+              process.env.PUBLIC_WEB_HOST ?? "",
+            );
+          }
+          if (provider && provider !== "webhook") {
+            throw new Error("Invalid password reset mail provider");
+          }
           const webhookUrl = process.env.PASSWORD_RESET_MAIL_WEBHOOK_URL;
           if (!webhookUrl) {
+            if (!provider && process.env.BETA_INVITES_ENABLED === "true")
+              return null;
             throw new Error(
               "PASSWORD_RESET_MAIL_WEBHOOK_URL must be configured in production",
             );
@@ -723,7 +738,7 @@ export class HealthController {
       provide: IdentityService,
       useFactory: (
         repositories: IdentityRepositories,
-        mailer: DevelopmentMailSink,
+        mailer: PasswordResetMailer | null,
       ) => new IdentityService(repositories, mailer),
       inject: [IDENTITY_REPOSITORIES, PASSWORD_RESET_MAILER],
     },

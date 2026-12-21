@@ -210,3 +210,14 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
+
+execFileSync(
+  "mongosh",
+  [
+    process.env.MONGODB_URI,
+    "--quiet",
+    "--file",
+    "database/migrations/019_subscription_entitlement_indexes.js",
+  ],
+  { stdio: "inherit" },
+);

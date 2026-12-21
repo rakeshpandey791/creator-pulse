@@ -685,6 +685,35 @@ button {
   font-size: 0.9rem;
 }
 
+.policy-nav,
+.policy-nav .nav-links,
+.policy-footer .nav-links {
+  flex-wrap: wrap;
+}
+.policy-nav {
+  gap: 12px;
+}
+.policy-footer {
+  max-width: 1180px;
+  margin: 48px auto 0;
+}
+.policy-page {
+  max-width: 640px;
+  margin: clamp(44px, 8vw, 90px) auto;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.policy-page h1 {
+  font-size: clamp(2.25rem, 6vw, 4rem);
+}
+.policy-page h2 {
+  font-size: 1.35rem;
+  margin-top: 30px;
+}
+.policy-page a {
+  text-decoration: underline;
+}
+
 .hero {
   max-width: 1180px;
   margin: clamp(72px, 14vh, 148px) auto 0;

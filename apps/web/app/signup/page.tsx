@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthForm } from "../../components/auth-form";
 import { Brand } from "../../components/brand";
+import { PolicyLinks } from "../../components/policy-page";
 
 export default function SignupPage() {
   return (
@@ -24,6 +25,9 @@ export default function SignupPage() {
           </p>
         </div>
       </section>
+      <footer className="policy-footer">
+        <PolicyLinks />
+      </footer>
     </main>
   );
 }

@@ -15,6 +15,6 @@ cp build/bin/whisper-cli /opt/video/bin/
 cp whisper.cpp-1.9.5/LICENSE /opt/video/source/Whisper-LICENSE
 cp whisper.tar.gz /opt/video/source/
 cp /tmp/narration-toolchain.sh /opt/video/source/narration-build.sh
-curl -fsSL --connect-timeout 30 --max-time 300 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin -o /opt/video/models/ggml-tiny.bin
-printf '%s  %s\n' be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21 /opt/video/models/ggml-tiny.bin | sha256sum -c -
+curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 300 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o /opt/video/models/ggml-base.bin
+printf '%s  %s\n' 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe /opt/video/models/ggml-base.bin | sha256sum -c -
 cp /opt/video/source/Whisper-LICENSE /opt/video/models/LICENSE

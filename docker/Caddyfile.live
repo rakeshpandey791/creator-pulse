@@ -1,4 +1,6 @@
 {$PUBLIC_WEB_HOST} {
+  @entryPages path / /signup /login /recover /reset-password
+  header @entryPages >Cache-Control "no-store"
   reverse_proxy web:3000
 }
 

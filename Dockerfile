@@ -10,9 +10,6 @@ RUN apk add --no-cache cmake
 COPY docker/narration-toolchain.sh /tmp/narration-toolchain.sh
 RUN VIDEO_BUILD_JOBS="$TOOLCHAIN_BUILD_JOBS" sh /tmp/narration-toolchain.sh
 COPY docker/whisper-model-LICENSE.txt /opt/video/models/LICENSE
-RUN curl -fsSL --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 300 https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin -o /opt/video/models/ggml-base.bin \
-  && printf '%s  %s\n' 60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe /opt/video/models/ggml-base.bin | sha256sum -c - \
-  && rm /opt/video/models/ggml-tiny.bin
 
 FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS dependencies
 WORKDIR /workspace
@@ -33,8 +30,12 @@ FROM dependencies AS builder
 COPY . .
 ARG NEXT_PUBLIC_API_URL=http://localhost:3001/v1
 ARG LIVE_BUILD=false
+ARG NEXT_PUBLIC_BETA_INVITES=false
+ARG NEXT_PUBLIC_PASSWORD_RESET_ENABLED=false
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_LIVE_BETA=$LIVE_BUILD
+ENV NEXT_PUBLIC_BETA_INVITES=$NEXT_PUBLIC_BETA_INVITES
+ENV NEXT_PUBLIC_PASSWORD_RESET_ENABLED=$NEXT_PUBLIC_PASSWORD_RESET_ENABLED
 RUN if [ "$LIVE_BUILD" = "true" ]; then node scripts/live-config.mjs web-build; fi
 RUN npm run build --workspace @creator-pulse/contracts \
   && npm run build --workspace @creator-pulse/ai \
