@@ -72,6 +72,52 @@ function fixture(content: string) {
   p.templateVersion = "saffron-v3";
   return f;
 }
+
+it("animates the spoken five-number search and resets when the narration repeats the example", () => {
+  const lines = [
+    "Stop calculating log N.",
+    "Look at a list of five numbers. You want the number three.",
+    "Check the middle number first.",
+    "Cut the list in half.",
+    "Check the new middle.",
+    "Look at a list of five numbers.",
+  ];
+  const { manifest } = fixture(lines.join(" "));
+  const project = manifest.project;
+  project.templateVersion = EDITORIAL_VIDEO_STYLE;
+  project.script.language = "en";
+  const scene = { ...project.scenes[0]!, end: 30 };
+  project.scenes = [scene];
+  project.captions = lines.map((text, index) => ({
+    id: `example-${index}`,
+    text,
+    start: index * 5,
+    end: (index + 1) * 5,
+  }));
+  expect(editorialAsset(project, scene)).toBe("binary-search");
+  const state = (time: number) =>
+    binarySearchFrameState(project, scene, time, false);
+  expect(state(6)).toMatchObject({
+    target: 3,
+    values: [3, 4, 5, 6, 7],
+    kind: "intro",
+  });
+  expect(state(11)).toMatchObject({
+    probe: { index: 2, value: 5 },
+    discarding: false,
+  });
+  expect(state(17)).toMatchObject({
+    low: 0,
+    high: 1,
+    discarding: true,
+    shrink: 1,
+  });
+  expect(state(22)).toMatchObject({
+    found: true,
+    probe: { index: 0, value: 3 },
+  });
+  expect(state(27)).toMatchObject({ kind: "intro", found: false });
+});
 const renderer = () =>
   new SvgFfmpegVideoRenderer({
     ffmpeg: "/unused",

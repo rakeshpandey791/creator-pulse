@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import {
+  hasInstagramTestNarrationCredit,
   videoId,
   type ConfirmInstagramPublish,
   type InstagramPublishHistory,
@@ -40,6 +41,7 @@ function confirmation(input: unknown): ConfirmInstagramPublish {
           "sourceSha256",
           "caption",
           "shareToFeed",
+          "nonCommercialTestConfirmed",
         ].includes(key),
     )
   )
@@ -53,6 +55,8 @@ function confirmation(input: unknown): ConfirmInstagramPublish {
     data.caption.length > 4400 ||
     [...data.caption].length > 2200 ||
     data.caption.includes("\0") ||
+    (data.nonCommercialTestConfirmed !== undefined &&
+      data.nonCommercialTestConfirmed !== true) ||
     /[\uD800-\uDFFF]/u.test(data.caption) ||
     typeof data.sourceSha256 !== "string" ||
     !/^[a-f0-9]{64}$/.test(data.sourceSha256) ||
@@ -67,6 +71,9 @@ function confirmation(input: unknown): ConfirmInstagramPublish {
     sourceSha256: data.sourceSha256,
     caption: data.caption,
     shareToFeed: data.shareToFeed,
+    ...(data.nonCommercialTestConfirmed === true && {
+      nonCommercialTestConfirmed: true as const,
+    }),
   };
 }
 
@@ -109,6 +116,9 @@ export class InstagramPublishing {
     private readonly access: (owner: string) => Promise<PublishAccess | null>,
     private readonly enabled: () => boolean,
     private readonly now = Date.now,
+    private readonly allowsNonCommercialTest = () =>
+      process.env.INSTAGRAM_NONCOMMERCIAL_TEST_ENABLED === "true" &&
+      process.env.INSTAGRAM_UPLOAD_MODE === "resumable",
   ) {}
 
   async submit(
@@ -143,9 +153,14 @@ export class InstagramPublishing {
       throw new ConflictException(
         "Review and confirm the current video export.",
       );
-    if (saved.manifest.narration.synthesis?.license === "noncommercial_test")
+    if (
+      saved.manifest.narration.synthesis?.license === "noncommercial_test" &&
+      (!this.allowsNonCommercialTest() ||
+        input.nonCommercialTestConfirmed !== true ||
+        !hasInstagramTestNarrationCredit(input.caption))
+    )
       throw new ConflictException(
-        "Choose an export with audio licensed for publishing.",
+        "Confirm non-commercial testing and credit ElevenLabs in the first line of the caption.",
       );
     const destination = await this.access(owner);
     if (!destination || destination.connectionId !== input.connectionId)
@@ -239,7 +254,11 @@ export class InstagramPublishing {
       publishId(projectId),
       publishId(exportId),
     );
-    return { enabled: this.enabled(), items: jobs.map(publicJob) };
+    return {
+      enabled: this.enabled(),
+      ...(this.allowsNonCommercialTest() && { allowsNonCommercialTest: true }),
+      items: jobs.map(publicJob),
+    };
   }
   async check(owner: string, id: string) {
     const job = await this.owned(owner, id);

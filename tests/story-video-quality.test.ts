@@ -4,8 +4,10 @@ import sharp from "sharp";
 import { shortFormGuidance, validateScript } from "@creator-pulse/ai";
 import {
   composeSpokenScript,
+  completeVisualPlan,
   EDITORIAL_VIDEO_STYLE,
   fallbackStoryboard,
+  parseSemanticStoryboard,
   storyboardTimeline,
   type Storyboard,
 } from "@creator-pulse/contracts";
@@ -14,6 +16,7 @@ import {
   editorialAsset,
   editorialFrameSvg,
   editorialScene,
+  timedEditorialScene,
 } from "@creator-pulse/video/editorial-motion";
 import { renderFixture } from "./fixtures/vid03.js";
 
@@ -166,3 +169,238 @@ it("shows literal comparisons instead of keywords and composes the same native-t
     .toBuffer();
   expect(browserFrame.equals(preview)).toBe(true);
 });
+
+it("illustrates the cooking verbs in narration order, including multiple actions within one Hindi caption", () => {
+  const content = [
+    "सत्तू में सरसों का तेल, नींबू, अदरक और हरी मिर्च मिलाएँ।",
+    "गेहूँ का आटा बेलें, सत्तू भरें और लिट्टी को गोल करके बंद करें।",
+    "लिट्टी को चारों तरफ से सुनहरा और कुरकुरा होने तक भूनें।",
+    "अब बैंगन और टमाटर भूनें, फिर उनका छिलका उतारें।",
+    "भुने बैंगन और टमाटर को नमक और सरसों के तेल के साथ मसलकर चोखा बनाएँ।",
+    "गरम लिट्टी पर घी लगाएँ और उसे चोखे के साथ परोसें।",
+  ].join("\n\n");
+  const {
+    manifest: { project },
+  } = fixture(content);
+  const generated = [
+    [[0.4, "combine"]],
+    [
+      [0.11, "roll"],
+      [0.54, "fill"],
+      [0.92, "seal"],
+    ],
+    [[0.55, "heat"]],
+    [
+      [0.2, "heat"],
+      [0.9, "peel"],
+    ],
+    [[0.6, "mash"]],
+    [
+      [0.3, "finish"],
+      [0.89, "serve"],
+    ],
+  ] as const;
+  generated.forEach((cues, index) => {
+    const scene = project.scenes[index]!;
+    expect(editorialAsset(project, scene)).toBe("cooking-action");
+    for (const [progress, action] of cues) {
+      const time = scene.start + (scene.end - scene.start) * progress;
+      expect(
+        editorialFrameSvg(project, scene, time, project.captions[index]),
+      ).toContain(`data-cooking-action="${action}"`);
+    }
+  });
+});
+
+it("reuses cooking actions across dishes and respects phrase boundaries in grouped scenes", () => {
+  const {
+    manifest: { project },
+  } = fixture("Boil the potatoes. Peel the potatoes. Mash them for the soup.");
+  const first = project.scenes[0]!;
+  project.scenes = [{ ...first, end: 30 }];
+  project.storyboard = { ...project.storyboard!, timing: "phrase_aligned" };
+  project.captions = [
+    { id: "boil", start: 0, end: 9, text: "Boil the potatoes." },
+    { id: "peel", start: 9, end: 17, text: "Peel the potatoes." },
+    { id: "mash", start: 17, end: 30, text: "Mash them for the soup." },
+  ];
+  const boil = editorialFrameSvg(
+    project,
+    project.scenes[0]!,
+    5,
+    project.captions[0],
+  );
+  expect(boil).toContain('data-cooking-action="heat"');
+  expect(boil).toContain("#7DAFAD");
+  expect(
+    editorialFrameSvg(project, project.scenes[0]!, 13, project.captions[1]),
+  ).toContain('data-cooking-action="peel"');
+  expect(
+    editorialFrameSvg(project, project.scenes[0]!, 22, project.captions[2]),
+  ).toContain('data-cooking-action="mash"');
+  const generic = fixture(
+    "Write down the most important task, then set a timer.",
+  ).manifest.project;
+  expect(editorialAsset(generic, generic.scenes[0]!)).not.toBe(
+    "cooking-action",
+  );
+});
+
+it("connects narrated cause and effect with source-grounded labels on unfamiliar topics", () => {
+  const {
+    manifest: { project },
+  } = fixture(
+    "The sensor detects motion, which causes the hallway lights to turn on.",
+  );
+  expect(editorialScene(project, project.scenes[0]!)).toMatchObject({
+    template: "steps",
+    labels: ["The sensor detects motion", "the hallway lights to turn on"],
+  });
+});
+
+it("composes planned diagrams across topics and advances source-grounded nodes as they are spoken", () => {
+  const content =
+    "A sensor detects motion, then the hallway lights turn on. A paper receipt stays in your pocket, while a digital receipt goes to your inbox.";
+  const {
+    manifest: { project },
+  } = fixture(content);
+  const beats = parseSemanticStoryboard(
+    {
+      scenes: [
+        {
+          from: 0,
+          to: 1,
+          assetKey: "none",
+          visual: {
+            layout: "flow",
+            nodes: [
+              { quote: "sensor detects motion", glyph: "signal" },
+              { quote: "hallway lights turn on", glyph: "spark" },
+            ],
+          },
+        },
+        {
+          from: 1,
+          to: 2,
+          assetKey: "none",
+          visual: {
+            layout: "comparison",
+            nodes: [
+              { quote: "A paper receipt", glyph: "document" },
+              { quote: "a digital receipt", glyph: "message" },
+            ],
+          },
+        },
+      ],
+    },
+    content,
+  );
+  project.storyboard = { ...project.storyboard!, beats };
+  const captions = [{ id: "merged", start: 0, end: 30, text: content }];
+  const aligned = storyboardTimeline(project.storyboard, content, 30, captions);
+  project.storyboard = {
+    ...project.storyboard,
+    timing: aligned.timing,
+    phraseRefs: aligned.phraseRefs,
+  };
+  project.scenes = aligned.scenes;
+  project.captions = captions;
+  expect(project.scenes).toHaveLength(1);
+  const early = timedEditorialScene(project, project.scenes[0]!, 2);
+  const later = timedEditorialScene(project, project.scenes[0]!, 23);
+  expect(early.id).toBe("story-1");
+  expect(later.id).toBe("story-2");
+  expect(editorialScene(project, early).labels).toEqual([
+    "sensor detects motion",
+    "hallway lights turn on",
+  ]);
+  expect(editorialFrameSvg(project, early, 2, captions[0])).toContain(
+    'data-visual-layout="flow" data-active-node="0"',
+  );
+  expect(
+    editorialFrameSvg(project, early, early.end - 0.01, captions[0]),
+  ).toContain('data-visual-layout="flow" data-active-node="1"');
+  expect(editorialFrameSvg(project, later, 23, captions[0])).toContain(
+    'data-visual-layout="comparison"',
+  );
+});
+
+it("rejects fabricated visual ingredients and keeps rain and collection distinct", () => {
+  const content =
+    "Cloud droplets grow heavy and fall as rain. Water collects in lakes and oceans, and the water cycle restarts.";
+  expect(() =>
+    parseSemanticStoryboard(
+      {
+        scenes: [
+          {
+            from: 0,
+            to: 2,
+            assetKey: "none",
+            visual: {
+              layout: "focus",
+              nodes: [{ quote: "A desert bloom", glyph: "plant" }],
+            },
+          },
+        ],
+      },
+      content,
+    ),
+  ).toThrow(/quote/);
+  const {
+    manifest: { project },
+  } = fixture(content);
+  const rain = project.scenes[0]!,
+    collection = project.scenes[1]!;
+  expect(editorialFrameSvg(project, rain, rain.start + 2)).toContain(
+    '<g opacity="0.96"><path',
+  );
+  expect(
+    editorialFrameSvg(project, collection, collection.start + 2),
+  ).toContain('data-water-collection="true"');
+});
+
+it.each([
+  [
+    "At dusk, the timer counts down and the lamp goes out.",
+    "timer",
+    "clock",
+    "the lamp goes out",
+    "light-off",
+    "data-light-state",
+    "off",
+  ],
+  [
+    "If the book is checked out, your request joins the waiting list.",
+    "book",
+    "book",
+    "joins the waiting list",
+    "join-queue",
+    "data-queue-state",
+    "joined",
+  ],
+] as const)(
+  "shows the narrated outcome even when the proposed plan only names the setup",
+  (content, before, glyph, after, effect, state, value) => {
+    const {
+      manifest: { project },
+    } = fixture(content);
+    const beat = project.storyboard!.beats[0]!;
+    beat.visual = completeVisualPlan(content, {
+      layout: "focus",
+      nodes: [{ quote: before, glyph }],
+    });
+    expect(beat.visual?.nodes.map(({ quote }) => quote)).toEqual([
+      before,
+      after.replace(/^the /, ""),
+    ]);
+    const scene = project.scenes[0]!,
+      caption = project.captions[0]!;
+    const start = editorialFrameSvg(project, scene, 2, caption);
+    const finish = editorialFrameSvg(project, scene, 29.5, caption);
+    expect(start).toContain('data-active-node="0"');
+    expect(finish).toContain('data-active-node="1"');
+    expect(finish).toContain(`data-visual-outcome="${effect}"`);
+    expect(finish).toContain(`${state}="${value}"`);
+    expect(start).not.toContain(`${state}="${value}"`);
+  },
+);

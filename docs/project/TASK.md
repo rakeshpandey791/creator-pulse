@@ -10,15 +10,15 @@
 
 Planned on owner request. Review [deployment analysis](../engineering/REELRAHI_LAUNCH_PLAN.md) and [task details](ENGINEERING_TASKS.md#e21--reelrahi-production-launch). Assign LIVE-01 first. Existing BRAND-05/06, STOR-01 and release tasks remain referenced, not reset.
 
-| Task ID | Scope | Priority | Size | Predecessor | Status |
-| --- | --- | --- | --- | --- | --- |
-| LIVE-01 | Audit candidate, choose launch cohort, host and budget | P0 | M | — | IN_PROGRESS; FREE HOST FEASIBILITY AND COHORT PENDING |
-| LIVE-02 | Harden configuration, containers and secrets | P0 | L | LIVE-01 | IMPLEMENTATION_COMPLETE; STAGING AND REVIEW PENDING |
-| LIVE-03 | Isolate production data and configure persistence for test beta | P0 | L | LIVE-02 | COMPLETE FOR 3-USER TEST BETA |
-| LIVE-04 | Validate private media and video worker | P0 | L | LIVE-03 | COMPLETE FOR TWO-TESTER BETA |
-| LIVE-05 | Configure mail, policies and real provider controls | P0 | L | LIVE-03 | COMPLETE FOR 3-USER TEST BETA |
-| LIVE-06 | Deploy staging and verify domain/TLS and journeys | P0 | L | LIVE-02–05 | COMPLETE FOR TWO-USER TEST BETA |
-| LIVE-07 | Activate production and monitor launch | P0 | M | LIVE-06 and release decision | COMPLETE FOR TWO-USER TEST BETA |
+| Task ID | Scope                                                           | Priority | Size | Predecessor                  | Status                                                |
+| ------- | --------------------------------------------------------------- | -------- | ---- | ---------------------------- | ----------------------------------------------------- |
+| LIVE-01 | Audit candidate, choose launch cohort, host and budget          | P0       | M    | —                            | IN_PROGRESS; FREE HOST FEASIBILITY AND COHORT PENDING |
+| LIVE-02 | Harden configuration, containers and secrets                    | P0       | L    | LIVE-01                      | IMPLEMENTATION_COMPLETE; STAGING AND REVIEW PENDING   |
+| LIVE-03 | Isolate production data and configure persistence for test beta | P0       | L    | LIVE-02                      | COMPLETE FOR 3-USER TEST BETA                         |
+| LIVE-04 | Validate private media and video worker                         | P0       | L    | LIVE-03                      | COMPLETE FOR TWO-TESTER BETA                          |
+| LIVE-05 | Configure mail, policies and real provider controls             | P0       | L    | LIVE-03                      | COMPLETE FOR 3-USER TEST BETA                         |
+| LIVE-06 | Deploy staging and verify domain/TLS and journeys               | P0       | L    | LIVE-02–05                   | COMPLETE FOR TWO-USER TEST BETA                       |
+| LIVE-07 | Activate production and monitor launch                          | P0       | M    | LIVE-06 and release decision | COMPLETE FOR TWO-USER TEST BETA                       |
 
 LIVE-01 inventory (2026-12-06): the owner chose a free-plan budget and Oracle Always Free as the hosting candidate. The [candidate and hosting assessment](../engineering/LIVE-01_LAUNCH_INVENTORY.md) records the dirty worktree, current services, free-tier and paid reference costs, proposed beta feature states, R2/Meta/RAG evidence and release dependencies. Nothing is provisioned; Oracle sign-in, ARM rendering, account/region capacity, staging isolation, cohort and independent review remain open. No infrastructure or user data was changed.
 
@@ -106,14 +106,14 @@ LIVE-02 continuation (2026-12-08): patched PostCSS to 8.5.32 via npm override; t
 
 The owner selected **ReelRahi** and owns **reelrahi.com**. Branding is the first product priority. Work through the tasks one at a time using the [rebranding plan](../product/REELRAHI_REBRAND_PLAN.md) and [acceptance criteria](ENGINEERING_TASKS.md#e20--reelrahi-branding). Preserve existing in-progress work while prioritizing this stream.
 
-| Task ID  | Scope                                               | Priority | Size | Dependency | Status      |
-| -------- | --------------------------------------------------- | -------- | ---- | ---------- | ----------- |
-| BRAND-01 | Audit public identity and compatibility             | P0       | M    | —          | AUDIT_COMPLETE; REVIEW PENDING |
-| BRAND-02 | Design ReelRahi visual identity and copy            | P0       | M    | BRAND-01   | OWNER DIRECTION ACCEPTED |
-| BRAND-03 | Rebrand landing, auth, onboarding and app shell      | P0       | L    | BRAND-02   | IMPLEMENTATION_COMPLETE; REVIEW PENDING |
-| BRAND-04 | Rebrand workflows, video surfaces and communications | P0     | L    | BRAND-03   | IMPLEMENTATION_COMPLETE; REVIEW PENDING |
-| BRAND-05 | Prepare domain, email and Meta transition           | P0       | L    | BRAND-01   | IN_PROGRESS; STAGING HOST AND PROVIDERS PENDING |
-| BRAND-06 | Verify branding and existing-user continuity        | P0       | M    | BRAND-04, BRAND-05 | IN_PROGRESS; STAGING AND LIVE CONTINUITY PENDING |
+| Task ID  | Scope                                                | Priority | Size | Dependency         | Status                                           |
+| -------- | ---------------------------------------------------- | -------- | ---- | ------------------ | ------------------------------------------------ |
+| BRAND-01 | Audit public identity and compatibility              | P0       | M    | —                  | AUDIT_COMPLETE; REVIEW PENDING                   |
+| BRAND-02 | Design ReelRahi visual identity and copy             | P0       | M    | BRAND-01           | OWNER DIRECTION ACCEPTED                         |
+| BRAND-03 | Rebrand landing, auth, onboarding and app shell      | P0       | L    | BRAND-02           | IMPLEMENTATION_COMPLETE; REVIEW PENDING          |
+| BRAND-04 | Rebrand workflows, video surfaces and communications | P0       | L    | BRAND-03           | IMPLEMENTATION_COMPLETE; REVIEW PENDING          |
+| BRAND-05 | Prepare domain, email and Meta transition            | P0       | L    | BRAND-01           | IN_PROGRESS; STAGING HOST AND PROVIDERS PENDING  |
+| BRAND-06 | Verify branding and existing-user continuity         | P0       | M    | BRAND-04, BRAND-05 | IN_PROGRESS; STAGING AND LIVE CONTINUITY PENDING |
 
 BRAND-01 source and local configuration audit is recorded in the [identity and compatibility map](../product/REELRAHI_BRAND_AUDIT.md). Independent review and external DNS, email and Meta configuration checks remain pending. The audit made no runtime or provider changes.
 
@@ -135,15 +135,15 @@ BRAND-06 verification (2026-12-06): the [QA report](../engineering/REELRAHI_BRAN
 
 Start with **QLT-01** only. Each task includes review and QA before moving to the next. See [findings and quality checks](../engineering/CREATOR_EXPERIENCE_QUALITY.md) and [task acceptance criteria](ENGINEERING_TASKS.md#e19--creator-experience-quality).
 
-| Task ID | Scope                                               | Priority | Size | Predecessor | Status      |
-| ------- | --------------------------------------------------- | -------- | ---- | ----------- | ----------- |
-| QLT-01  | Useful Today feed and accurate recovery states      | P1       | L    | —           | IMPLEMENTATION_COMPLETE |
-| QLT-02  | Onboarding-aware, non-repetitive Explore            | P1       | L    | QLT-01      | IMPLEMENTATION_COMPLETE |
-| QLT-03  | Spoken script benchmark and read-aloud baseline    | P1       | M    | QLT-02      | NOT_STARTED |
-| QLT-04  | Improve hooks, spoken drafts and pacing            | P1       | L    | QLT-03      | NOT_STARTED |
-| QLT-05  | Compare narration-led graphics and motion           | P1       | M    | QLT-04      | NOT_STARTED |
-| QLT-06  | Shared renderer and approved visual treatments     | P1       | L    | QLT-05 go   | NOT_STARTED |
-| QLT-07  | Creator journey QA and rollout decision            | P1       | M    | QLT-06      | NOT_STARTED |
+| Task ID | Scope                                           | Priority | Size | Predecessor | Status                  |
+| ------- | ----------------------------------------------- | -------- | ---- | ----------- | ----------------------- |
+| QLT-01  | Useful Today feed and accurate recovery states  | P1       | L    | —           | IMPLEMENTATION_COMPLETE |
+| QLT-02  | Onboarding-aware, non-repetitive Explore        | P1       | L    | QLT-01      | IMPLEMENTATION_COMPLETE |
+| QLT-03  | Spoken script benchmark and read-aloud baseline | P1       | M    | QLT-02      | NOT_STARTED             |
+| QLT-04  | Improve hooks, spoken drafts and pacing         | P1       | L    | QLT-03      | NOT_STARTED             |
+| QLT-05  | Compare narration-led graphics and motion       | P1       | M    | QLT-04      | NOT_STARTED             |
+| QLT-06  | Shared renderer and approved visual treatments  | P1       | L    | QLT-05 go   | NOT_STARTED             |
+| QLT-07  | Creator journey QA and rollout decision         | P1       | M    | QLT-06      | NOT_STARTED             |
 
 QLT-01 adds a profile-scoped feed, a localized starter fallback and separate recovery for incomplete profiles, sparse coverage and load errors. [Verification](../engineering/CREATOR_EXPERIENCE_QUALITY.md#qlt-01-implementation-evidence) covers the reported empty state with fixtures and the idea-to-script handoff. Independent review and manual QA with the reporting creator remain pending. QLT-02 makes Explore search-first and uses the creator's selected context; see [implementation evidence](../engineering/CREATOR_EXPERIENCE_QUALITY.md#qlt-02-implementation-evidence).
 
@@ -179,7 +179,9 @@ IGP-07 operational preparation adds the staged rollout and rollback runbook and 
 
 Chrome flow QA on 2026-12-04 verified the connected account and saved export playback and added full public MP4 verification before Meta container creation. Desktop and mobile Chrome passed the fixture posting journey. See the [verification record](../engineering/INSTAGRAM_CHROME_QA.md).
 
-Production Instagram follow-up. The Connect Instagram button is hidden because both Instagram flags are off. Meta validated the exact ReelRahi callback, and production has the migration indexes. The replacement MP4 inspection tool passed the export and audio compatibility checks off the VM. Desktop and mobile browser rehearsals passed. Recurring HTTPS and SSH timeouts block staging and the live managed-account test. The [production pilot readiness notes](../engineering/IGP-07_CREATOR_ROLLOUT.md#reelrahi-production-pilot-readiness) record the checks and remaining rollout work.
+Production Instagram follow-up. ReelRahi and the API recovered after the Oracle reboot. The replacement MP4 inspector passed on the VM. @creatorpulse_official connected successfully through production OAuth with resumable publishing enabled for the managed QA creator. Chrome verified the live option for attributed non-commercial AI narration and its explicit confirmation. A production publish and playback check remain pending. See the [production pilot readiness notes](../engineering/IGP-07_CREATOR_ROLLOUT.md#reelrahi-production-pilot-readiness).
+
+Video export quality follow-up. The old Linux/x86 renderer reproduced the reported magenta and green bands during automatic RGB conversion. Explicit conversion and decoded-frame checks are live in the hosted renderer after a rolling Modal deployment. A fresh production render of the binary-search example kept its saved narration and all 1,045 frames. Eight decoded frame samples matched the preview within tolerance, and the 720 × 1280 MP4 passed Instagram media validation. The production renderer was exercised directly because the managed tester had used all three monthly app export slots. The website and API returned HTTP 200 throughout the monitored rollout.
 
 ## Evidence-backed creation pilot
 

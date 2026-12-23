@@ -1,6 +1,7 @@
 import {
   editorialFrameSvg,
   editorialScene,
+  timedEditorialScene,
   editorialAsset,
   editorialTextSlots,
 } from "./editorial-motion.js";
@@ -238,7 +239,10 @@ export class SvgFfmpegVideoRenderer implements VideoRenderer {
     );
     return {
       scene: isEditorialVideoStyle(manifest.project.templateVersion)
-        ? editorialScene(manifest.project, scene)
+        ? editorialScene(
+            manifest.project,
+            timedEditorialScene(manifest.project, scene, time),
+          )
         : manifest.project.templateVersion === "saffron-v2"
           ? visualScene(manifest.project, scene)
           : scene,
@@ -250,8 +254,9 @@ export class SvgFfmpegVideoRenderer implements VideoRenderer {
     time: number,
     layer: Buffer,
     manifest: VideoManifest,
+    opaque = false,
   ) {
-    return sharp(
+    const frame = sharp(
       Buffer.from(
         isEditorialVideoStyle(manifest.project.templateVersion)
           ? editorialFrameSvg(
@@ -278,10 +283,55 @@ export class SvgFfmpegVideoRenderer implements VideoRenderer {
                 this.options.reducedMotion,
               ),
       ),
-    )
-      .composite([{ input: layer, left: 0, top: 0 }])
-      .png()
-      .toBuffer();
+    ).composite([{ input: layer, left: 0, top: 0 }]);
+    if (opaque) frame.removeAlpha();
+    return frame.png().toBuffer();
+  }
+
+  private async verifyExportFrames(
+    directory: string,
+    output: string,
+    duration: number,
+  ) {
+    for (const second of [0, Math.floor(duration / 2)]) {
+      const original = join(
+        directory,
+        `${String(second * 30).padStart(6, "0")}.png`,
+      );
+      const decoded = join(directory, `decoded-${second}.png`);
+      await mediaProcess(
+        this.options.ffmpeg,
+        [
+          "-y",
+          "-v",
+          "error",
+          "-ss",
+          String(second),
+          "-protocol_whitelist",
+          "file,pipe",
+          "-i",
+          output,
+          "-frames:v",
+          "1",
+          "-threads",
+          "1",
+          decoded,
+        ],
+        this.options.signal,
+        15000,
+      );
+      const [expected, actual] = await Promise.all([
+        sharp(original).removeAlpha().raw().toBuffer(),
+        sharp(decoded).removeAlpha().raw().toBuffer(),
+      ]);
+      if (expected.length !== actual.length)
+        throw new Error("Export frames differ from the rendered frame size");
+      let difference = 0;
+      for (let channel = 0; channel < expected.length; channel++)
+        difference += Math.abs(expected[channel]! - actual[channel]!);
+      if (difference / expected.length > 10)
+        throw new Error("Export colors differ from the rendered frames");
+    }
   }
   async preview(manifest: VideoManifest, time: number) {
     validateManifest(manifest);
@@ -431,7 +481,7 @@ export class SvgFfmpegVideoRenderer implements VideoRenderer {
         }
         await writeFile(
           join(directory, `${String(index).padStart(6, "0")}.png`),
-          await this.frame(scene, time, layer, manifest),
+          await this.frame(scene, time, layer, manifest, true),
         );
         this.options.onProgress?.(index + 1, frameCount);
       }
@@ -458,12 +508,22 @@ export class SvgFfmpegVideoRenderer implements VideoRenderer {
           "0:v:0",
           "-map",
           "1:a:0",
+          "-filter_threads",
+          "1",
+          "-vf",
+          "scale=flags=accurate_rnd+bitexact:out_color_matrix=bt709,format=yuv420p",
           "-c:v",
           this.options.encoder,
           "-b:v",
           "2500k",
           "-pix_fmt",
           "yuv420p",
+          "-colorspace",
+          "bt709",
+          "-color_primaries",
+          "bt709",
+          "-color_trc",
+          "bt709",
           "-threads",
           "2",
           "-c:a",
@@ -500,6 +560,7 @@ export class SvgFfmpegVideoRenderer implements VideoRenderer {
         !(Math.abs(Number(inspected.format.duration) - duration) <= 0.15)
       )
         throw new Error("Export failed video/audio/duration inspection");
+      await this.verifyExportFrames(directory, output, duration);
       const bytes = await readFile(output);
       if (bytes.length > 64 * 1024 * 1024)
         throw new Error("Export exceeds the pilot file size limit");

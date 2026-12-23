@@ -16,5 +16,6 @@ test-results/
 .video-media/
 video-media/
 *.tsbuildinfo
+__pycache__/
 .reel-work/
 exports/

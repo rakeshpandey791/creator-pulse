@@ -1,5 +1,8 @@
 "use client";
-import { editorialFrameSvg } from "@creator-pulse/video/editorial-motion";
+import {
+  editorialFrameSvg,
+  timedEditorialScene,
+} from "@creator-pulse/video/editorial-motion";
 import { useEffect, useRef, useState } from "react";
 import {
   motionFrameSvg,
@@ -66,9 +69,11 @@ export function VideoPreview({
     };
   }, [modern, reducedMotion, playing]);
   const player = useRef<HTMLAudioElement>(null);
+  const timelineScene =
+    project.scenes.find((item) => item.start <= time && item.end > time) ??
+    (time >= duration ? project.scenes.at(-1) : undefined);
   const scene =
-      project.scenes.find((item) => item.start <= time && item.end > time) ??
-      (time >= duration ? project.scenes.at(-1) : undefined),
+      timelineScene && timedEditorialScene(project, timelineScene, time),
     caption =
       project.captions.find((item) => item.start <= time && item.end > time) ??
       (time >= duration ? project.captions.at(-1) : undefined);

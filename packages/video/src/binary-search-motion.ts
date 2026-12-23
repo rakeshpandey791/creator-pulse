@@ -1,6 +1,7 @@
 import {
   getLanguage,
   isBinarySearchScene,
+  isBinarySearchTopic,
   type VideoProject,
   type VideoScene,
 } from "@creator-pulse/contracts";
@@ -19,7 +20,9 @@ const words = [
 ];
 const digits = "०१२३४५६७८९";
 const number =
-  /(?<=^|\s)(?:target(?: (?:number|value))?(?: is| of|\s*=)?|(?:find|look(?:ing)? for|search(?:ing)? for)(?: (?:the|a))?(?: (?:number|value))?|लक्ष्य(?: संख्या)?)\s*[:=]?\s*(-?[0-9०-९]{1,3}(?![0-9०-९]|[.,][0-9०-९])|zero|one|two|three|four|five|six|seven|eight|nine)(?=$|[\s.,;!?।])/iu;
+  /(?<=^|\s)(?:target(?: (?:number|value))?(?: is| of|\s*=)?|(?:find|want|look(?:ing)? for|search(?:ing)? for)(?: (?:the|a))?(?: (?:number|value))?|लक्ष्य(?: संख्या)?)\s*[:=]?\s*(-?[0-9०-९]{1,3}(?![0-9०-९]|[.,][0-9०-९])|zero|one|two|three|four|five|six|seven|eight|nine)(?=$|[\s.,;!?।])/iu;
+const demoList =
+  /\b(?:list|array) of ([3-9]|three|four|five|six|seven|eight|nine) numbers\b/iu;
 
 function example(source: string) {
   const stated = number.exec(source)?.[1]?.toLowerCase();
@@ -35,14 +38,26 @@ function example(source: string) {
     source,
   )?.[1];
   const values = list?.split(",").map(Number);
+  const count = demoList.exec(source)?.[1]?.toLowerCase();
+  const length =
+    count === undefined
+      ? 9
+      : words.indexOf(count) >= 0
+        ? words.indexOf(count)
+        : Number(count);
+  const targetIndex =
+    count === undefined
+      ? 3
+      : Math.floor((Math.floor((length - 1) / 2) - 1) / 2);
   return {
     target,
     values:
       values && values.every((value, i) => !i || value >= values[i - 1]!)
         ? values
         : Array.from(
-            { length: 9 },
-            (_, i) => target + (i - 3) * (stated === undefined ? 6 : 1),
+            { length },
+            (_, i) =>
+              target + (i - targetIndex) * (stated === undefined ? 6 : 1),
           ),
   };
 }
@@ -64,6 +79,11 @@ export function binaryProbes(values: readonly number[], target: number) {
 }
 
 function cue(text: string) {
+  if (demoList.test(text)) return "setup";
+  if (/\bcheck the new middle\b/iu.test(text)) return "nextMidpoint";
+  if (/\bcheck the middle\b/iu.test(text)) return "checkMidpoint";
+  if (/\b(?:cut|split) the (?:list|array|range) in half\b/iu.test(text))
+    return "halve";
   if (
     /\b(?:hypothetical example|worked example|for example|try (?:a|an) (?:quick )?example|(?:walk|work) through (?:an|this) example)\b|उदाहरण/iu.test(
       text,
@@ -131,12 +151,20 @@ export function binarySearchFrameState(
         ]
       : [];
   });
-  const current = cues.filter((item) => item.start <= time).at(-1);
+  const elapsedCues = cues.filter((item) => item.start <= time);
+  const setupIndex = elapsedCues.map((item) => item.kind).lastIndexOf("setup");
+  const stepCues = elapsedCues.slice(Math.max(0, setupIndex));
+  const current = stepCues.at(-1);
   // Uncaptioned and generic explanations get an illustrative walkthrough.
-  const demo = cues.find((item) => item.kind === "demo" && item.start <= time);
+  const demo = stepCues.find((item) => item.kind === "demo");
   const clock = demo?.start ?? current?.start ?? scene.start;
   const elapsed = time - clock;
-  const kind = demo || !cues.length ? "demo" : (current?.kind ?? "intro");
+  const kind =
+    demo || !cues.length
+      ? "demo"
+      : current?.kind === "setup"
+        ? "intro"
+        : (current?.kind ?? "intro");
   const terminal = probes.at(-1)!;
   const checks = probes.length + (terminal.value === target ? 0 : 1);
   const end = demo ? project.scenes.at(-1)!.end : scene.end;
@@ -160,12 +188,25 @@ export function binarySearchFrameState(
       ? Math.min(probes.length - 1, check)
       : kind === "found"
         ? probes.length - 1
-        : Math.max(0, branch, spoken);
+        : Math.min(
+            probes.length - 1,
+            Math.max(
+              branch,
+              spoken,
+              stepCues.filter((item) => item.kind === "nextMidpoint").length,
+            ),
+          );
   const probe = probes[index]!;
   const previous = probes[index - 1] ?? probe;
-  const found = (kind === "demo" || kind === "found") && probe.value === target;
+  const found =
+    (kind === "demo" || kind === "found" || kind === "nextMidpoint") &&
+    probe.value === target;
   const missing = kind === "demo" && check >= probes.length && !found;
-  const discarding = branch >= 0 || (kind === "demo" && !found && !missing);
+  const discarding =
+    branch >= 0 ||
+    ((kind === "demo" || kind === "halve") &&
+      probe.value !== target &&
+      !missing);
   const slide = reduced
     ? 1
     : ease(kind === "demo" ? (beat - check) * 4 : elapsed / 0.55);
@@ -210,6 +251,13 @@ export function isBinarySearchFrame(
   if (/\blinear\s+(?:search|loop)\b|लीनियर\s*सर्च|लिनियर\s*सर्च/iu.test(source))
     return false;
   if (isBinarySearchScene(source, project.script.content)) return true;
+  if (
+    isBinarySearchTopic(project.script.content) &&
+    /\b(?:list of|sorted|log\s*n|check the (?:new )?middle|cut the list in half)\b/iu.test(
+      source,
+    )
+  )
+    return true;
   return project.captions.some(
     (caption) =>
       caption.start < scene.end &&
@@ -262,7 +310,9 @@ export function binarySearchIllustration(
   } = state;
   const localized = hindi(project);
   const tr = (en: string, hi: string) => (localized ? hi : en);
-  const x = (i: number) => 360 + (i - (values.length - 1) / 2) * 64;
+  const gap = Math.min(108, 568 / values.length);
+  const cellWidth = gap - 8;
+  const x = (i: number) => 360 + (i - (values.length - 1) / 2) * gap;
   const pointer = tween(x(previous.index), x(probe.index), slide);
   const y = 466 - (1 - slide) * 21;
   const rangeStart = tween(x(previous.low), x(probe.low), slide);
@@ -285,7 +335,9 @@ export function binarySearchIllustration(
             : 1;
       const cx = x(i);
       const fill = active ? accent : colors.paper;
-      return `<g opacity="${alpha}" transform="translate(0 ${dropping && !active ? shrink * 7 : 0})"><rect x="${cx - 29}" y="490" width="58" height="65" rx="10" fill="${fill}" stroke="${active ? colors.ink : colors.line}" stroke-width="${active ? 3 : 1.5}"/>${text(cx, 533, Math.abs(value) > 999 ? 25 : 30, String(value), colors.ink, 700)}${text(cx, 582, 18, String(i), colors.muted, 500)}${(outside || dropping) && !active ? `<path d="M${cx - 21} 523h42" stroke="${colors.muted}" stroke-width="2" opacity="${outside ? 1 : shrink}"/>` : ""}</g>`;
+      const numberSize =
+        String(value).length > 2 ? 25 : Math.min(42, cellWidth * 0.57);
+      return `<g opacity="${alpha}" transform="translate(0 ${dropping && !active ? shrink * 7 : 0})"><rect x="${cx - cellWidth / 2}" y="490" width="${cellWidth}" height="65" rx="10" fill="${fill}" stroke="${active ? colors.ink : colors.line}" stroke-width="${active ? 3 : 1.5}"/>${text(cx, 536, numberSize, String(value), colors.ink, 700)}${text(cx, 584, 21, String(i), colors.muted, 500)}${(outside || dropping) && !active ? `<path d="M${cx - cellWidth / 2 + 8} 523h${cellWidth - 16}" stroke="${colors.muted}" stroke-width="2" opacity="${outside ? 1 : shrink}"/>` : ""}</g>`;
     })
     .join("");
   const bounds =
@@ -316,8 +368,15 @@ export function binarySearchIllustration(
     detail = keepRight
       ? tr("Keep right · L = mid + 1", "दायाँ हिस्सा रखें · L = mid + 1")
       : tr("Keep left · R = mid − 1", "बायाँ हिस्सा रखें · R = mid − 1");
-  } else if (kind === "midpoint") {
-    headline = `mid = floor((${probe.low} + ${probe.high}) / 2) = ${probe.index}`;
+  } else if (
+    kind === "midpoint" ||
+    kind === "nextMidpoint" ||
+    kind === "checkMidpoint"
+  ) {
+    headline =
+      kind === "midpoint"
+        ? `mid = floor((${probe.low} + ${probe.high}) / 2) = ${probe.index}`
+        : tr(`Check index ${probe.index}`, `सूचकांक ${probe.index} देखें`);
     detail = tr(
       `Index ${probe.index} holds ${probe.value}.`,
       `सूचकांक ${probe.index} पर ${probe.value} है।`,

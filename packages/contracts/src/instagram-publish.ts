@@ -31,6 +31,7 @@ export type ConfirmInstagramPublish = {
   sourceSha256: string;
   caption: string;
   shareToFeed: boolean;
+  nonCommercialTestConfirmed?: true;
 };
 
 export type InstagramPublishReceipt = {
@@ -59,8 +60,16 @@ export type InstagramPublishResponse = {
 
 export type InstagramPublishHistory = {
   enabled: boolean;
+  allowsNonCommercialTest?: boolean;
   items: InstagramPublishResponse[];
 };
+
+export const instagramTestNarrationCredit = "Narration by elevenlabs.io";
+
+export function hasInstagramTestNarrationCredit(caption: string) {
+  const title = caption.split(/\r?\n/u, 1)[0] ?? "";
+  return /(?:^|[^\w.-])(?:elevenlabs\.io|11\.ai)(?![\w.-])/iu.test(title);
+}
 
 const uuid = "[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}";
 const returnPath = new RegExp(

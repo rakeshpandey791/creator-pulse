@@ -23,10 +23,13 @@ const midpoint =
   /\b(?:mid(?:dle)?(?:point)? index|middle value|left\s*\+\s*right)\b|मध्य\s*(?:सूचकांक|मान)|मिडपॉइंट/iu;
 const binaryAction =
   /\b(?:search space|(?:left|right) (?:pointer|bound)|(?:shrink|halve) the (?:range|search space)|find a (?:target|number)|searching for (?:the |a )?number|(?:search|loop) while|divide(?:d)? by (?:2|two))\b|खोज\s*का\s*दायरा|बाय[ाें]+\s*सीमा|दाय[ाें]+\s*सीमा/iu;
+const checkMiddle = /\bcheck the (?:new )?middle(?: number| value)?\b/iu;
+const halveList = /\b(?:cut|split) the (?:list|array|range) in half\b/iu;
 
 export function isBinarySearchTopic(source: string) {
   return (
     binarySearchName.test(source) ||
+    (checkMiddle.test(source) && halveList.test(source)) ||
     (sortedSequence.test(source) &&
       midpoint.test(source) &&
       /\b(?:find|target|search)\b|लक्ष्य|खोज/iu.test(source))
@@ -39,6 +42,8 @@ export function isBinarySearchScene(source: string, context: string) {
     (isBinarySearchTopic(context) &&
       (sortedSequence.test(source) ||
         midpoint.test(source) ||
+        checkMiddle.test(source) ||
+        halveList.test(source) ||
         binaryAction.test(source)))
   );
 }

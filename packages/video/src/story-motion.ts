@@ -1,5 +1,6 @@
 import type { VideoProject, VideoScene } from "@creator-pulse/contracts";
 import type { TextSlot } from "./templates.js";
+import { plannedLayout, plannedTextSlots } from "./planned-motion.js";
 
 const color = {
   night: "#122B2D",
@@ -25,12 +26,20 @@ const phases = {
   evaporation:
     /वाष्पीकरण|वाष्पन|भाप बन|जलवाष्प बन|सूख|evaporat|turns? into water vapou?r|bhaap ban|\b(?:dries|drying)\b/iu,
   rain: /वर्षण|बरस|बारिश|\brain\b|precipitat/iu,
+  collection:
+    /इकट्ठ|जमा होता|संग्रहण|\bcollects? in\b|\bpools? in\b|\bwater gathers in\b/iu,
 };
 const shoulders =
   /\bshoulder rolls?\b|\broll (?:your )?shoulders\b|कंधों?[^।.!?]{0,24}(?:घुमा|गोल)|\bkandh(?:e|on)\b[^.!?]{0,24}\bghuma/iu;
 type Phase = keyof typeof phases;
 
 function waterPhases(source: string) {
+  if (
+    /\bfalls? as rain\b|\brain falls\b|बारिश[^।]{0,12}गिर|बारिश बनकर गिर/iu.test(
+      source,
+    )
+  )
+    return ["rain" as const];
   const matches = (Object.keys(phases) as Phase[]).filter((key) =>
     phases[key].test(source),
   );
@@ -94,7 +103,9 @@ export function storyText(
   )
     return { ...scene, template: "comparison", labels: comparisonLabels };
   const steps = source
-    .split(/[,;।.!?]?\s*(?:\bthen\b|\bnext\b|फिर|उसके बाद)\s+/iu)
+    .split(
+      /[,;।.!?]?\s*(?:\bthen\b|\bnext\b|\bas a result\b|\bleading to\b|\bwhich causes\b|फिर|उसके बाद|जिससे|नतीजतन)\s+/iu,
+    )
     .map(shortPhrase)
     .filter(Boolean)
     .slice(0, 3);
@@ -137,10 +148,14 @@ export function storyIllustration(
     `<path d="M${x} ${y - r * 1.5}q-${r * 2} ${r * 2} 0 ${r * 2}q${r * 2} 0 0-${r * 2}Z" fill="${color.blue}"/>`;
   const arrow = (curve: string, tip: string, name: Phase) =>
     `<g opacity="${active(name) ? 1 : 0.13}"><path d="${curve}" pathLength="100" fill="none" stroke="${color.blue}" stroke-width="7" stroke-linecap="round" stroke-dasharray="11 9" stroke-dashoffset="${reduced ? 0 : -flow * 40}"/><path d="${tip}" fill="none" stroke="${color.blue}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>`;
-  return `<circle cx="153" cy="381" r="35" fill="${color.orange}"/><path d="M71 577q94-37 164 0t164 9q88-17 244-68v142H71Z" fill="#84BC9B"/><path d="M71 616q131-18 215 0t169-5q94-11 188-42v92H71Z" fill="${color.sand}"/><path d="M79 641q160-15 323 0t232-17" fill="none" stroke="#8D7959" stroke-opacity=".54" stroke-width="4"/><path d="M74 563q71-25 138 0t98 17q-36 35-119 33q-105 0-117-19Z" fill="${color.aqua}" stroke="${color.blue}" stroke-width="3"/><path d="M441 558q59-15 173-55l23 16q-124 25-188 64Z" fill="${color.aqua}"/><path d="M371 429a33 33 0 0 1 8-65a57 57 0 0 1 101 18a24 24 0 0 1 38 28a30 30 0 0 1-24 19Z" fill="${color.paper}" stroke="${active("condensation") ? color.blue : "#AEC9C7"}" stroke-width="5"/>${arrow("M191 548Q221 487 295 446", "M270 448l27-6-10 25", "evaporation")}${arrow("M425 549q-4 45-24 80", "M398 609l3 22 20-9", "infiltration")}${arrow("M597 527l-133 55", "M489 581l-27 2 11-20", "runoff")}${[0, 1, 2].map((i) => `<g opacity="${active("rain") ? 0.96 : 0.16}">${drop(394 + i * 37, 453 + ((flow + i * 0.2) % 1) * 55)}</g>`).join("")}${[0, 1, 2].map((i) => `<circle cx="${435 + (i - 1) * (28 - 15 * flow)}" cy="${402 - (i % 2) * 12}" r="${4 + i + flow * 2}" fill="${color.blue}" opacity="${active("condensation") ? 0.77 : 0.12}"/>`).join("")}`;
+  const collection = focus.includes("collection")
+    ? `<g data-water-collection="true"><ellipse cx="183" cy="584" rx="${38 + 41 * flow}" ry="${7 + 10 * flow}" fill="none" stroke="${color.blue}" stroke-width="4" opacity="${1 - flow}"/><path d="M330 567q-65 18-106 18m14-10-14 10 14 8" fill="none" stroke="${color.blue}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="10 7" stroke-dashoffset="${-flow * 34}"/></g>`
+    : "";
+  return `<circle cx="153" cy="381" r="35" fill="${color.orange}"/><path d="M71 577q94-37 164 0t164 9q88-17 244-68v142H71Z" fill="#84BC9B"/><path d="M71 616q131-18 215 0t169-5q94-11 188-42v92H71Z" fill="${color.sand}"/><path d="M79 641q160-15 323 0t232-17" fill="none" stroke="#8D7959" stroke-opacity=".54" stroke-width="4"/><path d="M74 563q71-25 138 0t98 17q-36 35-119 33q-105 0-117-19Z" fill="${color.aqua}" stroke="${color.blue}" stroke-width="3"/><path d="M441 558q59-15 173-55l23 16q-124 25-188 64Z" fill="${color.aqua}"/><path d="M371 429a33 33 0 0 1 8-65a57 57 0 0 1 101 18a24 24 0 0 1 38 28a30 30 0 0 1-24 19Z" fill="${color.paper}" stroke="${active("condensation") ? color.blue : "#AEC9C7"}" stroke-width="5"/>${collection}${arrow("M191 548Q221 487 295 446", "M270 448l27-6-10 25", "evaporation")}${arrow("M425 549q-4 45-24 80", "M398 609l3 22 20-9", "infiltration")}${arrow("M597 527l-133 55", "M489 581l-27 2 11-20", "runoff")}${[0, 1, 2].map((i) => `<g opacity="${active("rain") ? 0.96 : 0.16}">${drop(394 + i * 37, 453 + ((flow + i * 0.2) % 1) * 55)}</g>`).join("")}${[0, 1, 2].map((i) => `<circle cx="${435 + (i - 1) * (28 - 15 * flow)}" cy="${402 - (i % 2) * 12}" r="${4 + i + flow * 2}" fill="${color.blue}" opacity="${active("condensation") ? 0.77 : 0.12}"/>`).join("")}`;
 }
 
 function tiles(scene: VideoScene, asset: string) {
+  if (plannedLayout(asset)) return [];
   if (asset !== "concept")
     return scene.labels.map((text, i) => {
       const count = Math.min(3, scene.labels.length);
@@ -191,6 +206,7 @@ export function storyFrame(
     )
     .join("");
   const progress = 56 + (612 * (reduced ? scene.end : time)) / duration;
+  const binary = asset === "binary-search";
   const diagramPanel =
     asset !== "concept"
       ? `<rect x="42" y="281" width="636" height="421" rx="34" fill="${color.panel}"/><path d="M65 666q257 23 590-6" fill="none" stroke="#CADFDA" stroke-width="2" opacity=".55"/>`
@@ -202,12 +218,17 @@ export function storyFrame(
       ({ x, y, width, height }, i) =>
         `<g opacity="${reduced ? 1 : ease((elapsed - i * 0.14) / 0.45)}"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="19" fill="${i === active ? color.orange : color.paper}"/>${
           asset === "concept" && scene.template !== "comparison" && i > 0
-            ? `<path d="M360 ${y - 24}v15m-6-7 6 7 6-7" stroke="${color.orange}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+            ? `<path d="M360 ${y - 25}v16m-6-7 6 7 6-7" stroke="${i <= active ? color.orange : "#82A8A6"}" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
             : ""
         }</g>`,
     )
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280"><rect width="720" height="1280" fill="${color.night}"/>${segmentedProgress}<path d="M56 65H${Math.max(56, progress)}" stroke="${color.orange}" stroke-width="3" stroke-linecap="round"/><g opacity="${enter}" transform="translate(0 ${16 * (1 - enter)})">${diagramPanel}${diagram}${cards}</g></svg>`;
+  const focus = asset === "concept" ? slot[active] : undefined;
+  const emphasis =
+    focus && slot.length > 1
+      ? `<rect x="${focus.x + 17}" y="${focus.y + focus.height - 8}" width="${(focus.width - 34) * (reduced ? 1 : ease(elapsed / 0.85))}" height="3" rx="1.5" fill="${color.ink}" opacity=".62"/>`
+      : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280"><rect width="720" height="1280" fill="${binary ? color.paper : color.night}"/>${segmentedProgress}<path d="M56 65H${Math.max(56, progress)}" stroke="${binary ? "#A24C08" : color.orange}" stroke-width="3" stroke-linecap="round"/><g opacity="${enter}" transform="translate(0 ${16 * (1 - enter)})">${diagramPanel}${diagram}${cards}${emphasis}</g></svg>`;
 }
 
 export function storyTextSlots(
@@ -224,23 +245,24 @@ export function storyTextSlots(
     height: focused ? 185 : 155,
     fontSize: focused ? 61 : 49,
     minFontSize: 32,
-    color: color.paper,
+    color: asset === "binary-search" ? color.ink : color.paper,
     text: scene.title,
     wholeWords: true,
   };
-  const labels: TextSlot[] = tiles(scene, asset).map(
-    ({ x, y, width, height, text }) => ({
-      x: Math.round(x + 14),
-      y: y + 9,
-      width: Math.round(width - 28),
-      height: height - 18,
-      fontSize: asset === "concept" ? 36 : 28,
-      minFontSize: 22,
-      color: color.ink,
-      text,
-      wholeWords: true,
-    }),
-  );
+  const layout = plannedLayout(asset);
+  const labels: TextSlot[] = layout
+    ? plannedTextSlots(scene, layout)
+    : tiles(scene, asset).map(({ x, y, width, height, text }) => ({
+        x: Math.round(x + 14),
+        y: y + 9,
+        width: Math.round(width - 28),
+        height: height - 18,
+        fontSize: asset === "concept" ? 36 : 28,
+        minFontSize: 22,
+        color: color.ink,
+        text,
+        wholeWords: true,
+      }));
   return [
     title,
     ...searchSlots,

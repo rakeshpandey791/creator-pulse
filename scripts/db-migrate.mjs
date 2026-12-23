@@ -221,3 +221,14 @@ execFileSync(
   ],
   { stdio: "inherit" },
 );
+
+execFileSync(
+  "mongosh",
+  [
+    process.env.MONGODB_URI,
+    "--quiet",
+    "--file",
+    "database/migrations/020_runtime_visual_plans.js",
+  ],
+  { stdio: "inherit" },
+);

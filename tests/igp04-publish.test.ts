@@ -158,7 +158,42 @@ afterAll(async () => {
   await client?.close();
 });
 
-function fixture(wallClock = false) {
+it("admits only confirmed, attributed test narration when resumable publishing is enabled", async () => {
+  try {
+    vi.stubEnv("INSTAGRAM_NONCOMMERCIAL_TEST_ENABLED", "false");
+    vi.stubEnv("INSTAGRAM_UPLOAD_MODE", "resumable");
+    const f = fixture(false, true);
+    const attributed = { ...f.input, caption: "QA sample · elevenlabs.io" };
+    await expect(
+      f.submit(randomUUID(), {
+        ...attributed,
+        nonCommercialTestConfirmed: true,
+      }),
+    ).rejects.toThrow(/non-commercial testing/);
+    vi.stubEnv("INSTAGRAM_NONCOMMERCIAL_TEST_ENABLED", "true");
+    await expect(f.submit(randomUUID(), attributed)).rejects.toThrow(
+      /non-commercial testing/,
+    );
+    await expect(
+      f.submit(randomUUID(), {
+        ...attributed,
+        caption: "QA sample\nNarration by elevenlabs.io",
+        nonCommercialTestConfirmed: true,
+      }),
+    ).rejects.toThrow(/first line/);
+    const job = await f.submit(randomUUID(), {
+      ...attributed,
+      nonCommercialTestConfirmed: true,
+    });
+    await f.runner(true).process(job.id);
+    expect(f.provider.createUpload).toHaveBeenCalledOnce();
+    expect(f.provider.publish).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+function fixture(wallClock = false, testVoice = false) {
   const store = client
     ? new InstagramPublishStore(
         client.db().collection("instagram_publish_jobs"),
@@ -193,7 +228,13 @@ function fixture(wallClock = false) {
   const prepared = {
     media,
     bytes: Buffer.from("approved-fixture-bytes"),
-    export: { manifest: { narration: {} } },
+    export: {
+      manifest: {
+        narration: testVoice
+          ? { synthesis: { license: "noncommercial_test" } }
+          : {},
+      },
+    },
   };
   const open = vi.fn(async (id: string, project: string) => {
     if (id !== owner || project !== projectId) throw new NotFoundException();

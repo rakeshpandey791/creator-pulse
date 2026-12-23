@@ -1,3 +1,4 @@
+import { parseVisualPlan, type VisualPlan } from "./visual-plan.js";
 import {
   videoObject,
   videoText,
@@ -29,6 +30,7 @@ export type StoryboardBeat = {
   labels: string[];
   template: VideoTemplate;
   assetKey: StoryboardAsset;
+  visual?: VisualPlan;
 };
 export type Storyboard = {
   version: typeof STORYBOARD_VERSION;
@@ -145,12 +147,17 @@ export function repairStoryboardVisuals(
   };
 }
 /** The model selects meaning/groups; readable text and geometry stay application-controlled. */
-export function parseSemanticStoryboard(value: unknown, content: string) {
+export function parseSemanticStoryboard(
+  value: unknown,
+  content: string,
+  recoverVisuals = false,
+) {
   const root = videoObject(value, ["scenes"]);
   if (!Array.isArray(root.scenes)) throw Error("Invalid semantic storyboard");
   const units = storyboardUnits(content);
+  const visuals: (VisualPlan | undefined)[] = [];
   const scenes = root.scenes.map((raw) => {
-    const item = videoObject(raw, ["from", "to", "assetKey"]);
+    const item = videoObject(raw, ["from", "to", "assetKey", "visual"]);
     const from = Number(item.from),
       to = Number(item.to);
     if (
@@ -164,18 +171,31 @@ export function parseSemanticStoryboard(value: unknown, content: string) {
     if (!STORYBOARD_ASSETS.includes(item.assetKey as StoryboardAsset))
       throw Error("Unknown storyboard asset");
     const source = content.slice(units[from]!.start, units[to - 1]!.end);
+    let visual: VisualPlan | undefined;
+    if (item.visual != null) {
+      try {
+        visual = parseVisualPlan(item.visual, source);
+      } catch (error) {
+        if (!recoverVisuals) throw error;
+      }
+    }
+    visuals.push(visual);
     const template = /versus|compared|instead|बनाम|तुलना|बजाय/iu.test(source)
       ? "comparison"
       : assetEvidence.sequence.test(source)
         ? "timeline"
         : "opening";
     return {
-      ...item,
+      from,
+      to,
       ...storyboardVisual(source, item.assetKey as StoryboardAsset, template),
       title: shortQuote(source),
     };
   });
-  return parseStoryboardDraft({ scenes }, content);
+  return parseStoryboardDraft({ scenes }, content).map((beat, i) => {
+    const visual = visuals[i];
+    return visual ? { ...beat, visual } : beat;
+  });
 }
 /** Extractive labels deliberately prevent the model from adding new claims or chart values. */
 export function parseStoryboardDraft(

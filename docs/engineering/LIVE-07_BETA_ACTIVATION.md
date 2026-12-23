@@ -31,10 +31,10 @@ The active release is the existing systemd bundle under
 `/opt/reelrahi-beta/release-live05-mail-tSpwS2`. Its entry point and build
 fingerprints are recorded below.
 
-| File | SHA-256 |
-| --- | --- |
-| API entry point | `a9dca5dd84fef70c8ec0c66d6d11c0ea286d5f00bc3154fe41610f34fa2dc4fc` |
-| Web build ID file | `1792b2fc1ac98d3bfb58d539ca5618d0891a1d34ced452eb805e89480c01d74a` |
+| File               | SHA-256                                                            |
+| ------------------ | ------------------------------------------------------------------ |
+| API entry point    | `a9dca5dd84fef70c8ec0c66d6d11c0ea286d5f00bc3154fe41610f34fa2dc4fc` |
+| Web build ID file  | `1792b2fc1ac98d3bfb58d539ca5618d0891a1d34ced452eb805e89480c01d74a` |
 | Worker entry point | `584b2dd1e37bc8219c01f65993411083166affbaa9539b376c7442e88b0d110d` |
 
 The prior application files are present in
@@ -50,9 +50,9 @@ activation or rollback.
 UptimeRobot Free checks both public endpoints over HTTPS every five minutes.
 The checks and email delivery run outside Oracle.
 
-| Monitor | Endpoint | Verification |
-| --- | --- | --- |
-| [ReelRahi website](https://dashboard.uptimerobot.com/monitors/805045212) | `https://reelrahi.com/` | Up. Simulated DOWN and UP emails received. |
+| Monitor                                                                     | Endpoint                             | Verification                               |
+| --------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------ |
+| [ReelRahi website](https://dashboard.uptimerobot.com/monitors/805045212)    | `https://reelrahi.com/`              | Up. Simulated DOWN and UP emails received. |
 | [ReelRahi API health](https://dashboard.uptimerobot.com/monitors/805045213) | `https://api.reelrahi.com/v1/health` | Up. Simulated DOWN and UP emails received. |
 
 Both monitors email outage and recovery alerts to the ReelRahi support
@@ -84,3 +84,5 @@ page and API health returned HTTP 200 with valid TLS, and the script
 worker reported ready. The available journal covers the current boot only.
 
 During the Instagram rollout check, another graceful reboot restored HTTPS after the website, API and SSH timed out. Persistent journald storage was enabled so the preceding boot can be inspected after a future recovery. Both HTTPS endpoints and SSH timed out again during subsequent work, and both UptimeRobot monitors reported connection timeouts. Oracle requires sign-in before the instance can be checked. The underlying cause remains unconfirmed. Use `journalctl --list-boots` and inspect the preceding boot after host access returns.
+
+On 20 December UTC, a graceful reboot restored both endpoints at 19:23 UTC. The persistent journal recorded a host-wide out-of-memory event that killed `dnf-makecache.service` after it used approximately 670 MiB of resident memory. The cache refresh started again shortly before the latest timeouts. The automatic `dnf-makecache.timer` was disabled and verified inactive to remove this background memory load. Normal package maintenance remains available. The proxy, API, worker, web and Redis services were active after the change. [Oracle timer documentation](https://docs.oracle.com/en/operating-systems/oracle-linux/9/systemd/WorkingWithTimers.html)

@@ -16,6 +16,7 @@ export * from "./narration.js";
 export * from "./video-jobs.js";
 export * from "./video-workspace.js";
 export * from "./storyboard.js";
+export * from "./visual-plan.js";
 export * from "./synthesis.js";
 export * from "./editorial-storyboard.js";
 export * from "./pilot-evidence.js";

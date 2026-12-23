@@ -1,6 +1,7 @@
 import { HttpException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { inspectInstagramExport } from "@creator-pulse/video";
+import { hasInstagramTestNarrationCredit } from "@creator-pulse/contracts";
 import type {
   InstagramPublishFailure,
   InstagramPublishStatus,
@@ -109,7 +110,11 @@ export class InstagramPublishRunner {
         media._id === job.mediaId &&
         media.sha256 === job.sourceSha256 &&
         media.mimeType === "video/mp4" &&
-        output.manifest.narration.synthesis?.license !== "noncommercial_test"
+        (output.manifest.narration.synthesis?.license !==
+          "noncommercial_test" ||
+          (this.directUpload &&
+            process.env.INSTAGRAM_NONCOMMERCIAL_TEST_ENABLED === "true" &&
+            hasInstagramTestNarrationCredit(job.caption)))
       );
     } catch (error) {
       if (

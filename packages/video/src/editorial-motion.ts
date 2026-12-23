@@ -5,7 +5,10 @@ import {
   isBinarySearchFrame,
 } from "./binary-search-motion.js";
 import { semanticIllustration } from "./editorial-subjects.js";
+import { cookingFrame, hasCookingActions } from "./cooking-actions.js";
+import { cookingIllustration } from "./cooking-motion.js";
 import { inboxScene, inboxIllustration } from "./editorial-inbox.js";
+import { plannedIllustration, plannedProgress } from "./planned-motion.js";
 import type { TextSlot } from "./templates.js";
 import {
   editorialVisual,
@@ -40,14 +43,98 @@ function beatFor(project: VideoProject, scene: VideoScene) {
     project.storyboard?.beats.filter((b) => b.title === scene.title) ?? [];
   return matches.length === 1 ? matches[0] : undefined;
 }
+/** A caption crossing several beats keeps the planned visual order. Cut points
+ * inside that merged scene are estimated from the approved source spans. */
+export function timedEditorialScene(
+  project: VideoProject,
+  scene: VideoScene,
+  time: number,
+): VideoScene {
+  const board = project.storyboard;
+  const start = /^story-(\d+)$/u.exec(scene.id);
+  if (
+    project.templateVersion !== EDITORIAL_VIDEO_STYLE ||
+    board?.timing !== "phrase_aligned" ||
+    !start
+  )
+    return scene;
+  const first = Number(start[1]) - 1;
+  const next = project.scenes.find(
+    (candidate) => candidate.start === scene.end,
+  );
+  const end = next ? /^story-(\d+)$/u.exec(next.id) : undefined;
+  const limit = end
+    ? Number(end[1]) - 1
+    : next
+      ? first + 1
+      : board.beats.length;
+  const beats = board.beats.slice(first, limit);
+  if (beats.length < 2 || !beats.some((beat) => beat.visual)) return scene;
+
+  const firstOffset = beats[0]!.sourceStart;
+  const total = beats.at(-1)!.sourceEnd - firstOffset;
+  const scale = (scene.end - scene.start) / total;
+  const boundary = (offset: number) =>
+    scene.start + (offset - firstOffset) * scale;
+  const index = beats.findIndex(
+    (beat, i) => i === beats.length - 1 || time < boundary(beat.sourceEnd),
+  );
+  const beat = beats[index]!;
+  return {
+    ...scene,
+    id: `story-${first + index + 1}`,
+    start: index ? boundary(beats[index - 1]!.sourceEnd) : scene.start,
+    end: index === beats.length - 1 ? scene.end : boundary(beat.sourceEnd),
+    ...(index
+      ? { title: beat.title, labels: beat.labels, template: beat.template }
+      : {}),
+  };
+}
+function visualPlan(project: VideoProject, scene: VideoScene) {
+  if (project.templateVersion !== EDITORIAL_VIDEO_STYLE) return undefined;
+  const beat = beatFor(project, scene);
+  if (!beat?.visual || scene.template !== beat.template) return undefined;
+  const labels = JSON.stringify(scene.labels);
+  return labels === JSON.stringify(beat.labels) ||
+    labels === JSON.stringify(beat.visual.nodes.map(({ quote }) => quote))
+    ? beat.visual
+    : undefined;
+}
+function sceneSource(
+  project: VideoProject,
+  scene: VideoScene,
+  fallback: string,
+) {
+  const beat = beatFor(project, scene);
+  if (!beat) return fallback;
+  const next = project.scenes.find((item) => item.start === scene.end);
+  const end =
+    !beat.visual && project.storyboard?.timing === "phrase_aligned"
+      ? next
+        ? (beatFor(project, next)?.sourceStart ?? beat.sourceEnd)
+        : project.scenes.at(-1)?.id === scene.id
+          ? project.script.content.length
+          : beat.sourceEnd
+      : beat.sourceEnd;
+  return project.script.content.slice(
+    beat.sourceStart,
+    Math.max(beat.sourceEnd, end),
+  );
+}
+function specializedAsset(project: VideoProject, source: string) {
+  if (project.templateVersion !== EDITORIAL_VIDEO_STYLE) return undefined;
+  const content = project.script.content;
+  return (
+    storySubject(source, content) ??
+    (hasCookingActions(source, content) ? "cooking-action" : undefined)
+  );
+}
 export function editorialScene(
   project: VideoProject,
   scene: VideoScene,
 ): VideoScene {
   const beat = beatFor(project, scene);
-  const source = beat
-    ? project.script.content.slice(beat.sourceStart, beat.sourceEnd)
-    : scene.title + " " + scene.labels.join(" ");
+  const source = sceneSource(project, scene, scene.title);
   const visual = editorialVisual(
     source,
     project.script.content,
@@ -81,11 +168,15 @@ export function editorialScene(
         : visual.labels.slice(0, 3).join(" · ") || scene.title
       : scene.title;
   const display = { ...scene, title, labels: visual.labels };
+  const planned = visualPlan(project, scene);
+  const specialized = specializedAsset(project, source);
+  if (planned && !specialized)
+    return { ...display, labels: planned.nodes.map(({ quote }) => quote) };
   return project.templateVersion === EDITORIAL_VIDEO_STYLE
     ? storyText(
         display,
         source,
-        storySubject(source, project.script.content) ?? visual.assetKey,
+        specialized ?? visual.assetKey,
         customLabels,
         Boolean(beat && scene.template !== beat.template),
       )
@@ -93,20 +184,16 @@ export function editorialScene(
 }
 export function editorialAsset(project: VideoProject, scene: VideoScene) {
   const beat = beatFor(project, scene);
-  const source = beat
-    ? project.script.content.slice(beat.sourceStart, beat.sourceEnd)
-    : scene.title;
+  const source = sceneSource(project, scene, scene.title);
   if (
     project.templateVersion === EDITORIAL_VIDEO_STYLE &&
     isBinarySearchFrame(project, scene, source)
   )
     return "binary-search";
-  const specialized =
-    project.templateVersion === EDITORIAL_VIDEO_STYLE
-      ? storySubject(source, project.script.content)
-      : undefined;
+  const planned = visualPlan(project, scene);
   return (
-    specialized ??
+    specializedAsset(project, source) ??
+    (planned ? `planned-${planned.layout}` : undefined) ??
     editorialVisual(source, project.script.content, beat?.assetKey ?? "none")
       .assetKey
   );
@@ -175,43 +262,67 @@ export function editorialFrameSvg(
           Math.max(0, scene.labels.length - 1),
           Math.floor((elapsed / duration) * Math.max(1, scene.labels.length)),
         );
-  const beat = beatFor(project, raw);
-  const source = beat
-    ? project.script.content.slice(beat.sourceStart, beat.sourceEnd)
-    : raw.title;
+  const source = sceneSource(project, raw, raw.title);
+  const cooking =
+    asset === "cooking-action"
+      ? cookingFrame(
+          source,
+          project.script.content,
+          raw,
+          time,
+          caption,
+          reduced,
+        )
+      : undefined;
   const ordinal = Math.max(
     0,
     project.scenes.findIndex((s) => s.id === raw.id),
   );
+  const planned = asset.startsWith("planned-")
+    ? visualPlan(project, raw)
+    : undefined;
+  const plannedCue = planned
+    ? plannedProgress(planned, scene, time, caption)
+    : undefined;
   const diagram =
-    asset === "binary-search"
-      ? binarySearchIllustration(project, raw, time, reduced)
-      : asset === "search"
-        ? searchIllustration(
-            elapsed / duration,
-            reduced,
-            /linear|लीनियर|लिनियर/iu.test(spoken) &&
-              !/binary|बाइनरी/iu.test(spoken)
-              ? "linear"
-              : /binary|बाइनरी/iu.test(spoken) &&
-                  !/linear|लीनियर|लिनियर/iu.test(spoken)
-                ? "binary"
-                : "both",
-          )
-        : asset === "inbox"
-          ? inboxIllustration(
-              inboxScene(source, ordinal, project.scenes.length),
-              elapsed,
-              reduced,
-              active,
-            )
-          : (semanticIllustration(
-              asset,
-              source,
-              project.script.content,
-              elapsed,
-              reduced,
-            ) ?? subject(asset, elapsed, reduced, active));
+    planned && plannedCue
+      ? plannedIllustration(
+          planned,
+          plannedCue.index,
+          plannedCue.progress,
+          reduced,
+          plannedCue.nodeProgress,
+        )
+      : cooking
+        ? cookingIllustration(cooking, reduced)
+        : asset === "binary-search"
+          ? binarySearchIllustration(project, raw, time, reduced)
+          : asset === "search"
+            ? searchIllustration(
+                elapsed / duration,
+                reduced,
+                /linear|लीनियर|लिनियर/iu.test(spoken) &&
+                  !/binary|बाइनरी/iu.test(spoken)
+                  ? "linear"
+                  : /binary|बाइनरी/iu.test(spoken) &&
+                      !/linear|लीनियर|लिनियर/iu.test(spoken)
+                    ? "binary"
+                    : "both",
+              )
+            : asset === "inbox"
+              ? inboxIllustration(
+                  inboxScene(source, ordinal, project.scenes.length),
+                  elapsed,
+                  reduced,
+                  active,
+                )
+              : (semanticIllustration(
+                  asset,
+                  source,
+                  project.script.content,
+                  elapsed,
+                  reduced,
+                ) ?? subject(asset, elapsed, reduced, active));
   if (project.templateVersion === EDITORIAL_VIDEO_STYLE)
     return storyFrame(
       project,

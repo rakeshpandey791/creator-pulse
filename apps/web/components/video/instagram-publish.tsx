@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
+  hasInstagramTestNarrationCredit,
   instagramExportPath,
   instagramReelPermalink,
+  instagramTestNarrationCredit,
   type ConfirmInstagramPublish,
   type InstagramPublishFailure,
   type InstagramPublishHistory,
@@ -111,19 +113,29 @@ export function InstagramPublish({
   const [feedEdit, setShareToFeed] = useState<boolean>();
   const [copyStatus, setCopyStatus] = useState("");
   const [expired, setExpired] = useState(false);
+  const [nonCommercialConfirmed, setNonCommercialConfirmed] = useState(false);
 
   const available =
     !!media && !expired && Date.parse(media.expiresAt) > Date.now();
-  const eligible = available && !output.nonCommercialNarration;
+  const testNarration = !!output.nonCommercialNarration;
+  const allowTestPost = testNarration && history?.allowsNonCommercialTest;
+  const eligible = available && (!testNarration || allowTestPost);
   const jobs = history?.items ?? [];
   const latest = jobs[0];
   const active = jobs.some((job) => !job.retryable);
+  const suggestion = suggestedCaption(output.captionSource);
+  const suggested =
+    testNarration && !hasInstagramTestNarrationCredit(suggestion)
+      ? [instagramTestNarrationCredit, suggestion].filter(Boolean).join("\n")
+      : suggestion;
   const caption =
     (active
       ? latest?.caption
-      : (captionEdit ??
-        latest?.caption ??
-        suggestedCaption(output.captionSource))) ?? "";
+      : (captionEdit ?? latest?.caption ?? suggested)) ?? "";
+  const missingTestCredit =
+    testNarration && !hasInstagramTestNarrationCredit(caption);
+  const testConfirmationRequired =
+    testNarration && (!nonCommercialConfirmed || missingTestCredit);
   const shareToFeed = feedEdit ?? latest?.shareToFeed ?? false;
   const captionLength = [...caption].length;
   const status = connection?.status;
@@ -266,6 +278,7 @@ export function InstagramPublish({
       !destination ||
       !media ||
       captionLength > 2200 ||
+      testConfirmationRequired ||
       historyError
     )
       return;
@@ -275,6 +288,7 @@ export function InstagramPublish({
       sourceSha256: media.sha256,
       caption,
       shareToFeed,
+      ...(testNarration && { nonCommercialTestConfirmed: true as const }),
     };
     if (
       !pending.current ||
@@ -295,6 +309,7 @@ export function InstagramPublish({
       setCaption(undefined);
       setShareToFeed(undefined);
       setReview(false);
+      setNonCommercialConfirmed(false);
     } catch (cause) {
       if (!live.current) return;
       // A lost response can follow a saved confirmation. Recover it before offering another action.
@@ -418,10 +433,11 @@ export function InstagramPublish({
           </div>
         );
       })}
-      {available && output.nonCommercialNarration && (
+      {available && testNarration && (
         <p className="video-notice">
-          This export uses AI narration licensed for non-commercial testing.
-          Choose a video with narration licensed for publishing.
+          {allowTestPost
+            ? "You can publish this as a non-commercial test. Keep elevenlabs.io or 11.ai in the first line of the caption."
+            : "This export uses AI narration licensed for non-commercial testing. Direct posting for these tests is disabled here."}
         </p>
       )}
       {manualSharing && (
@@ -485,7 +501,7 @@ export function InstagramPublish({
         <div className="instagram-caption">
           <div className="instagram-caption-heading">
             <label htmlFor={`${heading}-caption`}>Instagram post caption</label>
-            {!active && <span>Optional</span>}
+            {!active && !testNarration && <span>Optional</span>}
           </div>
           {!active && captionEdit === undefined && !latest && caption && (
             <p className="video-helper">
@@ -539,6 +555,25 @@ export function InstagramPublish({
       )}
       {canReview && review && (
         <>
+          {testNarration && (
+            <label className="video-review">
+              <input
+                type="checkbox"
+                checked={nonCommercialConfirmed}
+                disabled={busy}
+                onChange={(event) =>
+                  setNonCommercialConfirmed(event.target.checked)
+                }
+              />
+              This public Reel is a non-commercial test. It is for personal
+              testing without monetization, promotion, ads, or client work.
+            </label>
+          )}
+          {missingTestCredit && (
+            <p className="error">
+              Add elevenlabs.io or 11.ai to the first line of the caption.
+            </p>
+          )}
           <label className="video-review">
             <input
               type="checkbox"
@@ -552,7 +587,12 @@ export function InstagramPublish({
             <button
               className="button button-primary"
               type="button"
-              disabled={busy || captionLength > 2200 || !!historyError}
+              disabled={
+                busy ||
+                captionLength > 2200 ||
+                !!historyError ||
+                testConfirmationRequired
+              }
               onClick={() => void run(confirm)}
             >
               {busy ? "Confirming…" : "Publish Reel"}
@@ -561,7 +601,10 @@ export function InstagramPublish({
               className="button button-quiet"
               type="button"
               disabled={busy}
-              onClick={() => setReview(false)}
+              onClick={() => {
+                setReview(false);
+                setNonCommercialConfirmed(false);
+              }}
             >
               Cancel review
             </button>

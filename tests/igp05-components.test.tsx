@@ -31,16 +31,22 @@ function setup({
   enabled = true,
   media = true,
   testVoice = false,
+  allowsNonCommercialTest = false,
   captionSource,
 }: {
   items?: ReturnType<typeof instagramPublishFixture>["job"][];
   enabled?: boolean;
   media?: boolean;
   testVoice?: boolean;
+  allowsNonCommercialTest?: boolean;
   captionSource?: string;
 } = {}) {
   const f = instagramPublishFixture();
-  vi.mocked(instagramPublishApi.history).mockResolvedValue({ enabled, items });
+  vi.mocked(instagramPublishApi.history).mockResolvedValue({
+    enabled,
+    items,
+    allowsNonCommercialTest,
+  });
   vi.mocked(instagramRequest).mockResolvedValue(f.connection);
   render(
     <InstagramPublish
@@ -238,6 +244,45 @@ it.each([{ media: false }, { testVoice: true }])(
     expect(instagramPublishApi.submit).not.toHaveBeenCalled();
   },
 );
+
+it("prefills attribution and requires explicit confirmation for a non-commercial Reel", async () => {
+  const f = setup({
+    testVoice: true,
+    allowsNonCommercialTest: true,
+    captionSource: "Watch the middle number.",
+  });
+  vi.mocked(instagramPublishApi.submit).mockResolvedValue(f.job);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Publish to Instagram" }),
+  );
+  const caption = screen.getByLabelText(
+    "Instagram post caption",
+  ) as HTMLTextAreaElement;
+  const publish = screen.getByRole("button", {
+    name: "Publish Reel",
+    exact: true,
+  }) as HTMLButtonElement;
+  expect(caption.value.split("\n")[0]).toBe("Narration by elevenlabs.io");
+  expect(publish.disabled).toBe(true);
+  fireEvent.click(
+    screen.getByRole("checkbox", {
+      name: /This public Reel is a non-commercial test/,
+    }),
+  );
+  fireEvent.change(caption, { target: { value: "Testing binary search" } });
+  expect(publish.disabled).toBe(true);
+  fireEvent.change(caption, {
+    target: { value: "Testing binary search · elevenlabs.io" },
+  });
+  fireEvent.click(publish);
+  expect(instagramPublishApi.submit).toHaveBeenCalledWith(
+    expect.anything(),
+    f.projectId,
+    f.output._id,
+    expect.any(String),
+    expect.objectContaining({ nonCommercialTestConfirmed: true }),
+  );
+});
 
 it("surfaces a definitive rejection and does not submit a fresh attempt until confirmed", async () => {
   const f = instagramPublishFixture();

@@ -179,10 +179,18 @@ it("routes Groq first and invalid primary output through Gemini before persistin
       ? response({ scenes: [{ bad: true }] })
       : response(
           {
-            scenes: draft.scenes.map(({ from, to, assetKey }) => ({
+            scenes: draft.scenes.map(({ from, to, assetKey }, index) => ({
               from,
               to,
               assetKey,
+              ...(index === 0
+                ? {
+                    visual: {
+                      layout: "focus",
+                      nodes: [{ quote: "phone", glyph: "device" }],
+                    },
+                  }
+                : {}),
             })),
           },
           true,
@@ -218,6 +226,10 @@ it("routes Groq first and invalid primary output through Gemini before persistin
     expect(calls[0]).toContain("groq.com");
     expect(calls[1]).toContain("generativelanguage");
     expect(a.storyboard?.provider).toBe("gemini");
+    expect(a.storyboard?.beats[0]?.visual).toEqual({
+      layout: "focus",
+      nodes: [{ quote: "phone", glyph: "device" }],
+    });
     expect(a.templateVersion).toBe("saffron-v4");
     expect(a.storyboard).toEqual(b.storyboard);
     await videos.createProject(s.owner, {
@@ -254,6 +266,9 @@ it("routes Groq first and invalid primary output through Gemini before persistin
     });
     expect(saved.storyboard?.timing).toBe("phrase_aligned");
     expect(saved.storyboard?.narrationHash).toBe(media.sha256);
+    expect(saved.storyboard?.beats[0]?.visual).toEqual(
+      a.storyboard?.beats[0]?.visual,
+    );
     // An existing v1 storyboard project upgrades only on explicit request; old export manifests stay v1.
     store.projects.set(a._id, { ...saved, templateVersion: "saffron-v1" });
     const before = await videos.prepareExport(s.owner, a._id, {
