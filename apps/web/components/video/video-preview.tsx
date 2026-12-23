@@ -22,11 +22,21 @@ export function VideoPreview({
   duration,
   seek,
   saved,
+  seekToken,
+  selectionEnd,
+  replay = false,
+  onTimeChange,
+  onNavigate,
 }: {
   project: VideoProject;
   duration: number;
   seek: number;
   saved: boolean;
+  seekToken?: number;
+  selectionEnd?: number;
+  replay?: boolean;
+  onTimeChange?(time: number): void;
+  onNavigate?(direction: -1 | 1): void;
 }) {
   const [time, setTime] = useState(0),
     [image, setImage] = useState(""),
@@ -43,6 +53,7 @@ export function VideoPreview({
     media.addEventListener?.("change", update);
     return () => media.removeEventListener?.("change", update);
   }, []);
+  const stopAt = useRef<number | undefined>(undefined);
   const animation = useRef<number>(0);
   useEffect(() => {
     let disposed = false,
@@ -79,9 +90,17 @@ export function VideoPreview({
       (time >= duration ? project.captions.at(-1) : undefined);
   const frameKey = `${project.revision}:${scene?.id}:${caption?.id}:${saved}`;
   useEffect(() => {
+    stopAt.current = replay ? selectionEnd : undefined;
     if (player.current) player.current.currentTime = seek;
     setTime(seek);
-  }, [seek]);
+    if (replay && player.current && audio)
+      void player.current
+        .play()
+        .catch(() => setError("Press Play to listen to this selection."));
+  }, [seek, seekToken, audio]);
+  useEffect(() => {
+    onTimeChange?.(time);
+  }, [time, onTimeChange]);
   useEffect(() => {
     if (!project.narrationMediaId) return;
     setAudio("");
@@ -196,20 +215,72 @@ export function VideoPreview({
             value={Math.min(time, duration - 0.01)}
             onChange={(event) => {
               const value = Number(event.target.value);
+              stopAt.current = undefined;
               setTime(value);
               if (player.current) player.current.currentTime = value;
             }}
           />
         </label>
+        <div className="video-preview-transport">
+          {onNavigate && (
+            <button
+              type="button"
+              className="button button-quiet"
+              aria-label="Previous segment"
+              onClick={() => onNavigate(-1)}
+            >
+              ‹
+            </button>
+          )}
+          <button
+            type="button"
+            className="button button-primary"
+            disabled={!audio}
+            onClick={() => {
+              if (playing) player.current?.pause();
+              else {
+                if (
+                  stopAt.current !== undefined &&
+                  player.current &&
+                  player.current.currentTime >= stopAt.current
+                )
+                  player.current.currentTime = seek;
+                void player.current
+                  ?.play()
+                  .catch(() =>
+                    setError("Your recording could not be played. Try again."),
+                  );
+              }
+            }}
+          >
+            {playing ? "Pause" : "Play"}
+          </button>
+          {onNavigate && (
+            <button
+              type="button"
+              className="button button-quiet"
+              aria-label="Next segment"
+              onClick={() => onNavigate(1)}
+            >
+              ›
+            </button>
+          )}
+        </div>
         <audio
           ref={player}
-          controls
           src={audio || undefined}
           aria-label="Play your narration"
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
           onEnded={() => setPlaying(false)}
-          onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
+          onTimeUpdate={(event) => {
+            const value = event.currentTarget.currentTime;
+            if (stopAt.current !== undefined && value >= stopAt.current) {
+              event.currentTarget.pause();
+              event.currentTarget.currentTime = stopAt.current;
+              setTime(stopAt.current);
+            } else setTime(value);
+          }}
         />
         <p className="video-helper">
           Your recording · {videoTime(duration)}. The preview uses the same

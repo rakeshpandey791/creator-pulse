@@ -1,4 +1,3 @@
-// Authored for the separately authorized browser QA window. Do not run in this chat.
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
@@ -9,7 +8,7 @@ test.setTimeout(120_000);
 
 test("VID-06 recorded-audio file → review/edit → export/download, resume and mobile layout", async ({
   page,
-}) => {
+}, testInfo) => {
   const f = videoWorkspaceFixture(),
     state = f.workspace;
   let uploads = 0,
@@ -161,6 +160,48 @@ test("VID-06 recorded-audio file → review/edit → export/download, resume and
   await expect(
     page.getByRole("img", { name: /Diagram preview/ }),
   ).toBeVisible();
+  await expect(
+    page.locator('textarea[aria-label^="Words for caption"]'),
+  ).toHaveCount(1);
+  const secondCaption = page.getByRole("button", { name: /^Caption 2 / });
+  await secondCaption.click();
+  await expect(page.getByLabel("Words for caption 2")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Replay selection", exact: true })
+    .click();
+  const narration = page.getByLabel("Play your narration");
+  await expect
+    .poll(() => narration.evaluate((audio: HTMLAudioElement) => audio.paused))
+    .toBe(false);
+  await narration.evaluate((audio: HTMLAudioElement) => {
+    audio.currentTime = 11.95;
+  });
+  await expect
+    .poll(() => narration.evaluate((audio: HTMLAudioElement) => audio.paused))
+    .toBe(true);
+  await page.getByRole("button", { name: /^Caption 1 / }).click();
+  await expect(page.locator(".video-device img").first()).toBeVisible();
+  await page.screenshot({
+    path: `/private/tmp/rr-editor-release/${testInfo.project.name}-captions.png`,
+    fullPage: true,
+  });
+  await page.getByRole("tab", { name: "Scenes & diagrams" }).click();
+  await expect(page.getByLabel("Scene 1 heading")).toBeVisible();
+  await page.getByLabel("Scene 1 heading").fill("Updated scene heading");
+  await expect(page.getByRole("button", { name: /^Scene 1 / })).toContainText(
+    "Updated scene heading",
+  );
+  await expect(
+    page.getByText("All edits saved", { exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".video-device img").first()).toBeVisible();
+  await page.screenshot({
+    path: `/private/tmp/rr-editor-release/${testInfo.project.name}-scenes.png`,
+    fullPage: true,
+  });
+  const sceneAccessibility = await new AxeBuilder({ page }).analyze();
+  expect(sceneAccessibility.violations).toEqual([]);
+  await page.getByRole("tab", { name: /^Captions/ }).click();
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations).toEqual([]);
   const overflow = await page.evaluate(
@@ -173,6 +214,7 @@ test("VID-06 recorded-audio file → review/edit → export/download, resume and
       fullPage: true,
       animations: "disabled",
     });
+  await page.getByText(/^Continue to export/).click();
   await page.getByLabel(/I listened and checked/).check();
   await page.getByRole("button", { name: /^Export video/ }).click();
   const download = page.waitForEvent("download");

@@ -183,7 +183,7 @@ it("renders upload → caption review/edit → export → download with one conf
   await user.click(
     screen.getByRole("button", { name: /Review recording & captions/ }),
   );
-  await screen.findByRole("heading", { name: "Your words, brought to life." });
+  await screen.findByRole("heading", { name: "Preview & edit" });
   expect(screen.getByText(/not a verified transcript/)).toBeTruthy();
   const caption = screen.getByLabelText("Words for caption 1");
   await user.clear(caption);
@@ -204,6 +204,7 @@ it("renders upload → caption review/edit → export → download with one conf
   });
   expect(a11y.violations).toEqual([]);
   await user.click(screen.getByLabelText(/I listened and checked/));
+  await user.click(screen.getByText("Continue to export"));
   await user.dblClick(screen.getByRole("button", { name: /^Export video/ }));
   expect(videoApi.start).toHaveBeenCalledTimes(1);
   const download = await screen.findByRole(
@@ -533,6 +534,9 @@ it("VID-10 upgrades an existing storyboard video only after the creator explicit
     revision: 2,
   }));
   render(<VideoWorkspace projectId={f.workspace.project._id} />);
+  await user.click(
+    await screen.findByRole("tab", { name: "Scenes & diagrams" }),
+  );
   const button = await screen.findByRole("button", {
     name: "Use updated visuals",
   });
@@ -579,6 +583,7 @@ it("explains exhausted export allowance and refreshes eligibility after a local 
     });
   render(<VideoWorkspace projectId={f.workspace.project._id} />);
   await screen.findByText("Your monthly video export allowance is used up.");
+  fireEvent.click(screen.getByText("Continue to export"));
   const button = screen.getByRole("button", { name: "Export video →" });
   expect((button as HTMLButtonElement).disabled).toBe(true);
   expect(button.getAttribute("aria-describedby")).toBe(
@@ -640,6 +645,7 @@ it("keeps a saved export accessible at zero remaining allowance without starting
   await user.click(
     screen.getByRole("checkbox", { name: /I listened and checked/ }),
   );
+  fireEvent.click(screen.getByText("Continue to export"));
   const button = screen.getByRole("button", { name: "View saved export →" });
   expect((button as HTMLButtonElement).disabled).toBe(false);
   await user.click(button);

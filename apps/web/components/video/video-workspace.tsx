@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
-  VIDEO_TEMPLATES,
   EDITORIAL_VIDEO_STYLE,
   type VideoWorkspace as Workspace,
   type VideoProject,
@@ -15,11 +14,9 @@ import {
   applyRecording,
   applyNarration,
   downloadBlob,
-  splitCaption,
   validateVideoEdit,
   videoError,
   videoPhase,
-  videoTime,
   videoWorking,
 } from "../../lib/video-workspace";
 import { taxonomyLabel } from "../discovery-ui";
@@ -27,6 +24,7 @@ import { ReviseVideoScript } from "./revise-script";
 import { AiVoice } from "./ai-voice";
 import { VoiceRecorder } from "./voice-recorder";
 import { VideoPreview } from "./video-preview";
+import { SegmentEditor } from "./segment-editor";
 import { ExportPlayer } from "./export-player";
 import { InstagramPublish } from "./instagram-publish";
 
@@ -61,6 +59,12 @@ export function VideoWorkspace({
     [retryPoll, setRetryPoll] = useState(0),
     [pollPaused, setPollPaused] = useState(false),
     [savedMessage, setSavedMessage] = useState("All edits saved");
+  const [selectedCaption, setSelectedCaption] = useState<string>();
+  const [selectedScene, setSelectedScene] = useState<string>();
+  const [playbackTime, setPlaybackTime] = useState(0);
+  const [seekToken, setSeekToken] = useState(0);
+  const [replayEnd, setReplayEnd] = useState<number>();
+  const [replay, setReplay] = useState(false);
   const lock = useRef(false),
     server = useRef<VideoProject | null>(null),
     current = useRef<VideoProject | null>(null),
@@ -494,7 +498,7 @@ export function VideoWorkspace({
           {step === 1
             ? "Make it your video."
             : step === 2
-              ? "Your words, brought to life."
+              ? "Preview & edit"
               : active
                 ? "Making your video"
                 : output
@@ -717,11 +721,34 @@ export function VideoWorkspace({
       )}
       {step === 2 && (
         <div className="video-editor-grid">
-          <div>
+          <div className="video-preview-sticky">
             <VideoPreview
               project={data.project}
               duration={duration}
               seek={seek}
+              seekToken={seekToken}
+              selectionEnd={replayEnd}
+              replay={replay}
+              onTimeChange={setPlaybackTime}
+              onNavigate={(direction) => {
+                const items =
+                  tab === "captions" ? draft.captions : draft.scenes;
+                const at = items.findIndex(
+                  (item) =>
+                    item.start <= playbackTime && item.end > playbackTime,
+                );
+                const next =
+                  items[
+                    Math.max(0, Math.min(items.length - 1, at + direction))
+                  ];
+                if (!next) return;
+                if (tab === "captions") setSelectedCaption(next.id);
+                else setSelectedScene(next.id);
+                setReplay(false);
+                setReplayEnd(undefined);
+                setSeek(next.start);
+                setSeekToken((value) => value + 1);
+              }}
               saved={!dirty}
             />
             <button
@@ -737,15 +764,52 @@ export function VideoWorkspace({
             className="video-panel video-editor"
             aria-label="Video editor"
           >
-            {draft.storyboard && (
-              <div className="video-notice">
-                <p>
-                  Rebuild diagrams from your saved script. Your recording and
-                  previous downloads stay available.
-                </p>
+            <div className="video-editor-toolbar">
+              <div
+                className="video-tabs"
+                role="tablist"
+                aria-label="Video editing"
+              >
+                {(["captions", "scenes"] as const).map((value) => (
+                  <button
+                    key={value}
+                    id={`video-${value}-tab`}
+                    role="tab"
+                    type="button"
+                    aria-selected={tab === value}
+                    aria-controls={`video-${value}-panel`}
+                    tabIndex={tab === value ? 0 : -1}
+                    onKeyDown={(event) => {
+                      if (
+                        ["ArrowLeft", "ArrowRight", "Home", "End"].includes(
+                          event.key,
+                        )
+                      ) {
+                        event.preventDefault();
+                        const next =
+                          event.key === "Home"
+                            ? "captions"
+                            : event.key === "End"
+                              ? "scenes"
+                              : tab === "captions"
+                                ? "scenes"
+                                : "captions";
+                        setTab(next);
+                        document.getElementById(`video-${next}-tab`)?.focus();
+                      }
+                    }}
+                    onClick={() => setTab(value)}
+                  >
+                    {value === "captions"
+                      ? `Captions (${draft.captions.length})`
+                      : "Scenes & diagrams"}
+                  </button>
+                ))}
+              </div>
+              {tab === "scenes" && draft.storyboard && (
                 <button
                   type="button"
-                  className="button button-quiet"
+                  className="button button-quiet video-refresh-visuals"
                   disabled={busy || dirty || saving || Boolean(active)}
                   onClick={() =>
                     void run(async () => {
@@ -770,21 +834,7 @@ export function VideoWorkspace({
                     ? "Use updated visuals"
                     : "Refresh visuals"}
                 </button>
-              </div>
-            )}
-            <div className="video-tabs">
-              {(["captions", "scenes"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={tab === value}
-                  onClick={() => setTab(value)}
-                >
-                  {value === "captions"
-                    ? `Captions (${draft.captions.length})`
-                    : "Scenes & diagrams"}
-                </button>
-              ))}
+              )}
             </div>
             <p className="video-helper" role="status">
               {dirty ? "Saving your edits…" : savedMessage}
@@ -827,280 +877,131 @@ export function VideoWorkspace({
                 )}
               </div>
             )}
-            <fieldset
+            <SegmentEditor
+              project={draft}
+              tab={tab}
+              selectedId={tab === "captions" ? selectedCaption : selectedScene}
+              time={playbackTime}
+              duration={duration}
               disabled={(busy && !saving) || Boolean(active) || conflict}
-              className="video-edit-fields"
-            >
-              <legend className="sr-only">
-                {tab === "captions"
-                  ? "Edit captions"
-                  : "Edit scene text and diagrams"}
-              </legend>
-              {tab === "captions"
-                ? draft.captions.map((caption, index) => (
-                    <article className="video-edit-row" key={caption.id}>
-                      <button
-                        type="button"
-                        className="video-time-link"
-                        onClick={() => setSeek(caption.start)}
-                      >
-                        Caption {index + 1} · {videoTime(caption.start)}–
-                        {videoTime(caption.end)}
-                      </button>
-                      <label>
-                        Words for caption {index + 1}
-                        <textarea
-                          maxLength={160}
-                          value={caption.text}
-                          onChange={(event) =>
-                            change((value) => ({
-                              ...value,
-                              captions: value.captions.map((item, i) =>
-                                i === index
-                                  ? { ...item, text: event.target.value }
-                                  : item,
-                              ),
-                            }))
-                          }
-                        />
-                      </label>
-                      <div className="video-timings">
-                        <label>
-                          Start (seconds)
-                          <input
-                            type="number"
-                            min="0"
-                            max={duration}
-                            step="0.1"
-                            value={Number(caption.start.toFixed(2))}
-                            onChange={(event) =>
-                              change((value) => ({
-                                ...value,
-                                captions: value.captions.map((item, i) =>
-                                  i === index
-                                    ? {
-                                        ...item,
-                                        start: Number(event.target.value),
-                                      }
-                                    : item,
-                                ),
-                              }))
-                            }
-                          />
-                        </label>
-                        <label>
-                          End (seconds)
-                          <input
-                            type="number"
-                            min="0"
-                            max={duration}
-                            step="0.1"
-                            value={Number(caption.end.toFixed(2))}
-                            onChange={(event) =>
-                              change((value) => ({
-                                ...value,
-                                captions: value.captions.map((item, i) =>
-                                  i === index
-                                    ? {
-                                        ...item,
-                                        end: Number(event.target.value),
-                                      }
-                                    : item,
-                                ),
-                              }))
-                            }
-                          />
-                        </label>
-                      </div>
-                      <button
-                        type="button"
-                        className="button button-quiet"
-                        onClick={() => {
-                          try {
-                            const captions = splitCaption(
-                              draft.captions,
-                              index,
-                            );
-                            change((value) => ({ ...value, captions }));
-                          } catch (cause) {
-                            setError(videoError(cause));
-                          }
-                        }}
-                      >
-                        Split caption {index + 1}
-                      </button>
-                    </article>
-                  ))
-                : draft.scenes.map((scene, index) => (
-                    <article key={scene.id} className="video-edit-row">
-                      <h3>
-                        Scene {index + 1} · {videoTime(scene.start)}–
-                        {videoTime(scene.end)}
-                      </h3>
-                      <label>
-                        Diagram for scene {index + 1}
-                        <select
-                          value={scene.template}
-                          onChange={(event) =>
-                            change((value) => ({
-                              ...value,
-                              scenes: value.scenes.map((item, i) =>
-                                i === index
-                                  ? {
-                                      ...item,
-                                      template: event.target
-                                        .value as typeof item.template,
-                                    }
-                                  : item,
-                              ),
-                            }))
-                          }
-                        >
-                          {VIDEO_TEMPLATES.map((template) => (
-                            <option value={template} key={template}>
-                              {
-                                {
-                                  opening: "Opening",
-                                  steps: "Steps",
-                                  comparison: "Comparison",
-                                  timeline: "Timeline",
-                                  closing: "Closing",
-                                }[template]
-                              }
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Scene {index + 1} heading
-                        <input
-                          maxLength={120}
-                          value={scene.title}
-                          onChange={(event) =>
-                            change((value) => ({
-                              ...value,
-                              scenes: value.scenes.map((item, i) =>
-                                i === index
-                                  ? { ...item, title: event.target.value }
-                                  : item,
-                              ),
-                            }))
-                          }
-                        />
-                      </label>
-                      <label>
-                        Scene {index + 1} labels (one per line)
-                        <textarea
-                          value={scene.labels.join("\n")}
-                          onChange={(event) =>
-                            change((value) => ({
-                              ...value,
-                              scenes: value.scenes.map((item, i) =>
-                                i === index
-                                  ? {
-                                      ...item,
-                                      labels: event.target.value.split("\n"),
-                                    }
-                                  : item,
-                              ),
-                            }))
-                          }
-                        />
-                      </label>
-                    </article>
-                  ))}
-            </fieldset>
-            <div className="video-export-confirm">
-              <p>
-                <strong>
-                  {duration.toFixed(duration % 1 ? 1 : 0)} seconds · 720p ·
-                  Vertical MP4 (9:16)
-                </strong>
-              </p>
-              <p>
-                {allowance
-                  ? `${allowance.available} of ${allowance.limit} free exports available this month.`
-                  : "Video allowance will be checked when processing is enabled."}{" "}
-                One successful new export uses one slot. Downloads of the same
-                file are free.
-              </p>
-              {allowanceEmpty && (
-                <div
-                  className="video-notice"
-                  id="video-export-allowance"
-                  role="status"
-                >
+              onSelect={(id, start) => {
+                if (tab === "captions") setSelectedCaption(id);
+                else setSelectedScene(id);
+                setReplay(false);
+                setReplayEnd(undefined);
+                setSeek(start);
+                setSeekToken((value) => value + 1);
+              }}
+              onReplay={(start, end) => {
+                setSeek(start);
+                setReplayEnd(end);
+                setReplay(true);
+                setSeekToken((value) => value + 1);
+              }}
+              onChange={change}
+              onError={setError}
+            />
+            <details className="video-export-review">
+              <summary>
+                Continue to export <span aria-hidden="true">→</span>
+              </summary>
+              <div className="video-export-confirm">
+                <p>
                   <strong>
-                    Your monthly video export allowance is used up.
+                    {duration.toFixed(duration % 1 ? 1 : 0)} seconds · 720p ·
+                    Vertical MP4 (9:16)
                   </strong>
-                  <p>
-                    {allowance?.used} completed exports
-                    {allowance?.reserved
-                      ? ` and ${allowance.reserved} in progress`
-                      : ""}
-                    . Your script credits are separate. New slots become
-                    available on{" "}
-                    {new Date(allowance!.resetsAt).toLocaleDateString("en-IN", {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                      timeZone: "UTC",
-                    })}
-                    .
-                  </p>
-                  <button
-                    type="button"
-                    className="button button-secondary"
-                    disabled={busy}
-                    onClick={() => void refreshAllowance()}
+                </p>
+                <p>
+                  {allowance
+                    ? `${allowance.available} of ${allowance.limit} free exports available this month.`
+                    : "Video allowance will be checked when processing is enabled."}{" "}
+                  One successful new export uses one slot. Downloads of the same
+                  file are free.
+                </p>
+                {allowanceEmpty && (
+                  <div
+                    className="video-notice"
+                    id="video-export-allowance"
+                    role="status"
                   >
-                    Check allowance again
-                  </button>
-                  {output && !expired && (
+                    <strong>
+                      Your monthly video export allowance is used up.
+                    </strong>
+                    <p>
+                      {allowance?.used} completed exports
+                      {allowance?.reserved
+                        ? ` and ${allowance.reserved} in progress`
+                        : ""}
+                      . Your script credits are separate. New slots become
+                      available on{" "}
+                      {new Date(allowance!.resetsAt).toLocaleDateString(
+                        "en-IN",
+                        {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        },
+                      )}
+                      .
+                    </p>
                     <button
                       type="button"
                       className="button button-secondary"
-                      onClick={() => setStep(3)}
+                      disabled={busy}
+                      onClick={() => void refreshAllowance()}
                     >
-                      Download previous version
+                      Check allowance again
                     </button>
-                  )}
-                  <Link href="/app/library">Open saved videos in Library</Link>
-                </div>
-              )}
-              <label className="video-review">
-                <input
-                  type="checkbox"
-                  checked={reviewed}
-                  disabled={dirty || busy || Boolean(active) || conflict}
-                  onChange={(event) => setReviewed(event.target.checked)}
-                />
-                I listened and checked the captions and diagrams.
-              </label>
-              <button
-                type="button"
-                className="button button-primary video-wide"
-                disabled={
-                  disabled ||
-                  dirty ||
-                  !reviewed ||
-                  conflict ||
-                  Boolean(saveError) ||
-                  !data.narration ||
-                  allowanceEmpty
-                }
-                aria-describedby={
-                  allowanceEmpty ? "video-export-allowance" : undefined
-                }
-                onClick={() =>
-                  existingCurrentDownload ? setStep(3) : void exportVideo()
-                }
-              >
-                {existingCurrentDownload
-                  ? "View saved export →"
-                  : "Export video →"}
-              </button>
-            </div>
+                    {output && !expired && (
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        onClick={() => setStep(3)}
+                      >
+                        Download previous version
+                      </button>
+                    )}
+                    <Link href="/app/library">
+                      Open saved videos in Library
+                    </Link>
+                  </div>
+                )}
+                <label className="video-review">
+                  <input
+                    type="checkbox"
+                    checked={reviewed}
+                    disabled={dirty || busy || Boolean(active) || conflict}
+                    onChange={(event) => setReviewed(event.target.checked)}
+                  />
+                  I listened and checked the captions and diagrams.
+                </label>
+                <button
+                  type="button"
+                  className="button button-primary video-wide"
+                  disabled={
+                    disabled ||
+                    dirty ||
+                    !reviewed ||
+                    conflict ||
+                    Boolean(saveError) ||
+                    !data.narration ||
+                    allowanceEmpty
+                  }
+                  aria-describedby={
+                    allowanceEmpty ? "video-export-allowance" : undefined
+                  }
+                  onClick={() =>
+                    existingCurrentDownload ? setStep(3) : void exportVideo()
+                  }
+                >
+                  {existingCurrentDownload
+                    ? "View saved export →"
+                    : "Export video →"}
+                </button>
+              </div>
+            </details>
           </section>
         </div>
       )}
