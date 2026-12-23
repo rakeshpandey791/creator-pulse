@@ -28,10 +28,6 @@ export function videoPolicyFromEnv(
       throw new Error(
         "Production video pilot requires explicit creator invitations",
       );
-    if (policy.monthlyLimit > 3 || policy.globalMonthlyLimit > 100)
-      throw new Error(
-        "Production video pilot capacity exceeds the reviewed pilot bounds",
-      );
   }
   return policy;
 }

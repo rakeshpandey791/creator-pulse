@@ -265,3 +265,21 @@ To roll back, restore the saved Caddy configuration and reload the proxy,
 start and enable the earlier web and worker services, then stop and disable
 the three LIVE-04 units. Verify public HTTPS and worker readiness. Retain
 the R2 objects and database records.
+
+## Monthly export allowance update
+
+The December 2026 beta now permits 60 successful exports per creator per UTC
+month and 120 across the two testers. The API and worker both load these
+values from `/etc/reelrahi/exports60.env`. Prior completed exports continue
+to count toward the allowance. Repeated downloads consume no new slots.
+
+The API runs from `/opt/reelrahi-beta/release-exports60` as
+`reelrahi-exports60-api` on loopback port 3116. Both public API routes point
+to that port. The existing web service continues on port 3115, and the
+background worker uses the same updated release through its
+`30-exports60.conf` service override. The previous API is disabled. Caddy's
+prior routing is saved at `/etc/reelrahi/Caddyfile.before-exports60`.
+
+Live allowance reads returned 60 remaining slots for one tester and 57 for
+the tester with three successful exports. Queue checks preceded the worker
+switch, and website and API health checks passed after the traffic switch.

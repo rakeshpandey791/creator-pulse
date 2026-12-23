@@ -183,7 +183,7 @@ const report = evaluateVideoReadiness({
   now: Date.now(),
   candidateHash,
   cohortLimit: 10,
-  globalMonthlyLimit: 100,
+  globalMonthlyLimit: 120,
 });
 mkdirSync(out, { recursive: true });
 writeFileSync(

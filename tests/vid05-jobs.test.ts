@@ -59,7 +59,14 @@ async function setup() {
       queued.push(id);
     },
   };
-  const jobs = new VideoJobs(ledger, data, storage, queue, {}, () => now);
+  const jobs = new VideoJobs(
+    ledger,
+    data,
+    storage,
+    queue,
+    { monthlyLimit: 3 },
+    () => now,
+  );
   const owner = manifest.project.creatorId;
   const projectId = manifest.project._id;
   function prepare(key = randomUUID(), change = false) {
@@ -150,6 +157,31 @@ async function setup() {
   };
 }
 describe("VID-05 export lifecycle", () => {
+  it("allows further exports after three successes under the new 60-slot default", async () => {
+    const s = await setup();
+    const jobs = new VideoJobs(
+      s.ledger,
+      s.data,
+      s.storage,
+      s.queue,
+      {},
+      s.clock,
+    );
+    await s.ledger.atomic((state) => {
+      state.counts[`2026-11:${s.owner}`] = 3;
+    });
+    expect(await jobs.allowance(s.owner)).toMatchObject({
+      limit: 60,
+      used: 3,
+      available: 57,
+    });
+    await jobs.startExport(s.owner, s.projectId, s.prepare()._id);
+    expect(await jobs.allowance(s.owner)).toMatchObject({
+      used: 3,
+      reserved: 1,
+      available: 56,
+    });
+  });
   it("enforces a global reservation cap across creators", async () => {
     const s = await setup();
     const manager = new VideoJobs(

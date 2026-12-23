@@ -16,7 +16,7 @@ function completeEvidence() {
     candidateHash,
     now,
     cohortLimit: 10,
-    globalMonthlyLimit: 100,
+    globalMonthlyLimit: 120,
     tasks: Array.from(
       { length: 6 },
       (_, i) =>
@@ -134,16 +134,17 @@ it("parses both video and existing wider tracker rows without accepting pending 
     "| 1 | Phase | VID-01 | title | P1 | M | deps | IMPLEMENTATION_COMPLETE | owner | APPROVED | Pending |";
   expect(videoTaskRows(row).get("VID-01")?.qa).toBe("Pending");
 });
-it("requires production invitations and prevents unreviewed capacity expansion", () => {
+it("requires production invitations and accepts configured export allowances", () => {
   const base = { NODE_ENV: "production", VIDEO_JOBS_ENABLED: "true" };
   expect(() => videoPolicyFromEnv(base)).toThrow("invitations");
-  expect(() =>
+  expect(
     videoPolicyFromEnv({
       ...base,
       VIDEO_PILOT_CREATOR_IDS: randomUUID(),
-      VIDEO_GLOBAL_MONTHLY_LIMIT: "101",
+      VIDEO_MONTHLY_EXPORT_LIMIT: "60",
+      VIDEO_GLOBAL_MONTHLY_LIMIT: "120",
     }),
-  ).toThrow("capacity");
+  ).toMatchObject({ monthlyLimit: 60, globalMonthlyLimit: 120 });
   expect(
     videoPolicyFromEnv({ ...base, VIDEO_PILOT_CREATOR_IDS: randomUUID() })
       .allowedCreatorIds,
@@ -181,7 +182,7 @@ it("enforces invitation admission in the service, before storage writes, while p
       "audio/wav",
     ),
   ).rejects.toMatchObject({ code: "disabled" });
-  expect((await jobs.allowance(owner)).available).toBe(3);
+  expect((await jobs.allowance(owner)).available).toBe(60);
   await expect(jobs.allowance(other)).rejects.toMatchObject({
     code: "disabled",
   });

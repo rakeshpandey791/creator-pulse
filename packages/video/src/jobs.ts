@@ -61,8 +61,8 @@ export type VideoPolicy = {
   allowedCreatorIds?: string[];
 };
 export const DEFAULT_VIDEO_POLICY: VideoPolicy = {
-  monthlyLimit: 3,
-  globalMonthlyLimit: 100,
+  monthlyLimit: 60,
+  globalMonthlyLimit: 120,
   maxPending: 10,
   maxHistory: 100,
   maxStoredBytes: 4 * 1024 ** 3,

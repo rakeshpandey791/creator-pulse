@@ -159,7 +159,7 @@ export function evaluateVideoReadiness(input) {
   );
   check(
     input.cohortLimit === 10 &&
-      input.globalMonthlyLimit <= 100 &&
+      input.globalMonthlyLimit <= 120 &&
       input.globalMonthlyLimit > 0,
     "Invited cohort/global capacity policy is missing or exceeds the pilot",
   );
