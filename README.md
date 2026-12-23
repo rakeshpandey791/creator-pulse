@@ -1,67 +1,97 @@
 # ReelRahi
 
-Video job orchestration and its opt-in offline Mongo/Redis verification are documented in [VID-05](docs/engineering/VID-05.md). Processing defaults to disabled; creator-facing controls and local QA startup are documented in [VID-06](docs/engineering/VID-06.md#local-video-qa-startup).
+**An AI-assisted workspace that helps short-form creators turn an idea into a narrated, animated Reel.**
 
-ReelRahi is a modular monolith with a Next.js web app, NestJS API, background worker, and shared TypeScript contracts. Some internal package names and storage keys retain the earlier CreatorPulse identifier for compatibility.
+Built for creators working in Hindi, Hinglish, or English, ReelRahi brings idea discovery, script editing, narration, captions, video export, and Instagram sharing into one workflow. The creator reviews the script, the video, and the destination before publishing.
 
-## Prerequisites
+[Visit the live beta](https://reelrahi.com/) · [Architecture](#architecture) · [Engineering highlights](#engineering-highlights) · [Run locally](#run-locally)
 
-- Node.js 22+
-- npm 10+
+The live beta is invite-only. Video export, AI narration, and direct Instagram publishing have separate eligibility and configuration requirements.
 
-## Local commands
+## What a creator can do
 
-```sh
-npm install
-cp .env.example .env
-npm run setup:hooks
-npm run check
-npm run dev
+1. **Find an idea.** Start with a topic or explore suggestions shaped by audience, niche, language, and available source evidence.
+2. **Write a script.** Generate an editable short-form draft with a hook, a spoken script, and a closing call to action. Review the wording before turning it into a video.
+3. **Turn narration into motion.** Record or upload a voice track, or generate narration where enabled. Review captions and a preview with animated diagrams drawn from the script.
+4. **Export and share.** Download a vertical MP4. Eligible creators can review the Instagram account and post caption, confirm publishing, and track progress through to a receipt.
+
+## Architecture
+
+ReelRahi is a TypeScript monorepo with a Next.js frontend, a modular NestJS API, and a separate Node.js worker. MongoDB stores durable records, while Redis and BullMQ coordinate asynchronous jobs. Keeping the API and worker separate lets video rendering run outside the request path and gives each workload its own resource limits.
+
+```mermaid
+flowchart LR
+    Creator[Creator] --> Web[Next.js web app]
+    Web --> API[NestJS REST API]
+    API --> Mongo[(MongoDB)]
+    API --> Queue[(Redis / BullMQ)]
+    Queue --> Worker[Background worker]
+    Worker -->|Run script jobs| API
+    Worker -->|Persist job outcomes| Mongo
+    API --> Text[Groq / Gemini]
+    Worker --> Render[FFmpeg media executor]
+    Render -->|Rendered output| Worker
+    Worker -->|Save exports| Media[(Private media storage)]
+    API -->|Authorized reads| Media
+    API -->|Confirmed publish jobs| Instagram[Instagram API]
 ```
 
-To run the full local stack with MongoDB and Redis, use Docker Compose:
+The beta runs behind Caddy on Oracle Cloud, with MongoDB Atlas and private Cloudflare R2 media storage. The worker can delegate CPU-heavy rendering and transcription to a separate Modal executor. Local development supports a local media backend and a fake AI provider. [Technical guide](docs/engineering/REELRAHI_TECHNICAL_GUIDE.md) · [Media deployment and verification](docs/engineering/LIVE-04_MEDIA_WORKER_READINESS.md)
+
+## Engineering highlights
+
+### One scene plan for preview and export
+
+The planner maps a script into narration beats, then asks a text model for structured scene instructions. Validation checks that visual labels come from those beats and that the model used supported layouts and symbols. A deterministic fallback can still produce a diagram when a provider is unavailable. The browser preview and FFmpeg export use the same saved plan and shared scene logic.
+
+For example, a binary-search explanation can move a midpoint marker and fade discarded values as the active range shrinks. A cooking script calls for an ordered sequence of actions. The hard part is showing the relationship or change the viewer hears at that moment. Scene coverage varies with the script, and creators can review the result before exporting. [Storyboard planner](apps/api/src/video/storyboard-planner.ts) · [Visual contracts](packages/contracts/src/visual-plan.ts) · [Motion implementation](packages/video/src/planned-motion.ts) · [Verification examples](docs/engineering/VIDEO_VISUAL_QUALITY.md)
+
+### Recoverable generation and credit accounting
+
+The API saves a generation operation before dispatching it. Idempotency keys handle repeated requests, and an atomic claim prevents the worker and API recovery path from starting the same operation concurrently. The provider adapter validates structured responses and supports a bounded Groq-to-Gemini fallback when configured. Credit settlement tracks successful drafts, and failed operations release their reservation. A separate evidence pilot checks generated claims against a small, reviewed Hindi science corpus. [Generation workflow](docs/engineering/AI_GENERATION.md) · [Provider routing](docs/engineering/AI_PROVIDERS.md) · [Evidence retrieval](docs/research/RAG-02_EVIDENCE_RETRIEVAL.md)
+
+### Private media and safe publishing retries
+
+Video jobs keep durable state so the workspace can show progress after a refresh. Exports are tied to a reviewed project revision, and media access is scoped to the creator. Instagram publishing starts with explicit confirmation. The integration stores the upload and publication state so it can check the original attempt when Meta's response is uncertain. That matters because retrying a public side effect blindly can create a duplicate Reel. [Video jobs](docs/engineering/VID-05.md) · [Media storage](docs/engineering/CLOUDFLARE_R2_PLAN.md) · [Instagram rollout and recovery](docs/engineering/IGP-07_CREATOR_ROLLOUT.md)
+
+## Run locally
+
+### Quick demo without provider keys
+
+Install Node.js 22 and npm 10. From a fresh checkout, run:
 
 ```sh
-docker compose up --build
-docker compose exec mongodb mongosh "mongodb://127.0.0.1:27017/creatorpulse" --eval 'var CP_SCHEMA_PATH="/opt/docs/database/SCHEMA.sql"' --file /opt/database/migrations/001_initial_schema.js
-docker compose exec mongodb mongosh "mongodb://127.0.0.1:27017/creatorpulse" --file /opt/database/seeds/001_reference_data.js
-docker compose exec mongodb mongosh "mongodb://127.0.0.1:27017/creatorpulse" --file /opt/database/tests/001_integrity.js
-curl http://localhost:3001/v1/health
+npm ci
+npm run typecheck
+AI_PROVIDER=fake MONGODB_URI= REDIS_URL= npm run dev
 ```
 
-Compose uses isolated named volumes and explicitly defaults to `AI_PROVIDER=fake` for offline development. Live AI defaults to **Groq primary → Gemini fallback**: set `AI_PROVIDER=groq`, `GROQ_API_KEY`, and `GEMINI_API_KEY`; models use `GROQ_MODEL` and `GEMINI_MODEL`, and each provider is bounded by `AI_TIMEOUT_MS`. This covers idea generation/search/ranking, angle selection and scripts in the API and worker factory. Schema-invalid responses and provider failures automatically attempt Gemini once; if both discovery providers fail, existing database search remains available. Explicit `AI_PROVIDER=gemini` preserves legacy single-provider mode. See [AI provider configuration and recovery](./docs/engineering/AI_PROVIDERS.md). Run `npm run db:migrate` and `npm run db:seed` when `MONGODB_URI` is available. The seed command creates the six/seven/three reference taxonomies plus three deterministic demo ideas, evidence records and current scores; it uses `mongosh` when installed and falls back to the Node MongoDB driver.
+Open [http://localhost:3000](http://localhost:3000), create a local account, and complete the creator profile. On **Today**, choose a starter idea and create a script. The [API health endpoint](http://localhost:3001/v1/health) is available on port 3001. This uses temporary in-memory data and deterministic AI responses for the idea and script workflows.
 
-For a production-shaped staging configuration, copy `.env.staging.example`, inject its values through the deployment environment or secret manager, run `npm run test:release`, and follow [the REL-01 deployment runbook](./docs/engineering/REL-01.md). Never use the local Compose fallback secret in a deployed environment.
+### Persistent development and media QA
 
-Backup and recovery procedures are documented in [the REL-02 runbook](./docs/engineering/REL-02.md). Run `npm run test:rel02` to validate the runbook contract; backup creation and restore require Docker and `BACKUP_ENCRYPTION_KEY`.
+Use [Docker Compose](docker-compose.yml) to start the MongoDB replica set and Redis with `docker compose up -d --wait mongodb redis`. Copy [`.env.example`](.env.example) to `.env` and set these values for the default local ports:
 
-The web app runs at `http://localhost:3000`; the API health endpoint is `http://localhost:3001/v1/health`. Run the worker alongside the API and web app using `npm run dev`: it consumes generation, research and configured video jobs. If a script remains queued for 30 seconds, a status check can start a bounded recovery in the API using the same atomic claim as the worker.
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/creatorpulse?directConnection=true&replicaSet=rs0
+REDIS_URL=redis://127.0.0.1:6379
+AI_PROVIDER=fake
+```
 
-## Workspace layout
+With `mongosh` installed, run `npm run db:migrate`, `npm run db:seed`, and `npm run dev`. The replica set supports transactional credit updates. Video QA also requires the media toolchain and an explicit video configuration. [Video setup and toolchain](docs/engineering/VID-06.md#local-video-qa-startup) · [Contribution guide](CONTRIBUTING.md)
 
-The video renderer is documented in [VID-03](./docs/engineering/VID-03.md). Run `npm run vid03:smoke` with a validated FFmpeg/ffprobe configuration to generate 30/60-second H.264 fixtures and preview frames without AI APIs or browsers. The worker image builds its free Linux OpenH264 toolchain from pinned source. Rendering is a reusable adapter; queueing and creator UI remain separate video tasks.
+## Code map and verification
 
-[VID-04](./docs/engineering/VID-04.md) adds offline audio normalization and local Whisper/base transcription with manual caption recovery. Run `npm run vid04:smoke` with the documented local fixture/tool paths. Automatic Hindi/Hinglish quality remains unapproved after a failed script-quality benchmark; reviewed recordings and native-speaker acceptance are still required. Queue/upload orchestration and creator controls remain later tasks.
+| Path                                                                        | Responsibility                                                                     |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web)                                                      | Next.js creator workspace, script editor, video preview, and publish controls      |
+| [`apps/api`](apps/api)                                                      | NestJS modules for identity, discovery, generation, credits, media, and publishing |
+| [`apps/worker`](apps/worker)                                                | BullMQ consumers for generation, research ingestion, and video processing          |
+| [`packages/ai`](packages/ai) and [`packages/contracts`](packages/contracts) | Provider adapters, prompt guidance, shared types, and runtime validation           |
+| [`packages/video`](packages/video)                                          | Scene composition, rendering, media adapters, and durable video jobs               |
+| [`database/migrations`](database/migrations)                                | Versioned MongoDB validators and indexes                                           |
+| [`tests`](tests) and [`docs`](docs)                                         | Automated tests, architecture decisions, release notes, and verification evidence  |
 
-- `apps/web` — Next.js frontend entry point
-- `apps/api` — NestJS REST API entry point
-- `apps/worker` — background-worker process placeholder
-- `packages/contracts` — shared TypeScript contracts
-- `packages/video` — deterministic SVG previews and FFmpeg video renderer
-- `tests` — foundation and cross-workspace tests
-- `scripts` — bootstrap and secret checks
-- `docs` — product, design, engineering and project decisions
+Vitest covers service, HTTP, and component behavior. Playwright covers desktop and mobile browser flows. The renderer smoke tests exercise actual MP4 generation with the media toolchain. For focused checks, run `npm run test:ai`, `npm run test:vid06`, or `npm run test:igp`. Use `npm run check` for the broader changeset checks. [CI workflow](.github/workflows/ci.yml) · [Product requirements](docs/product/PRD.md)
 
-Never commit `.env` files or credentials. Use `.env.example` for documented configuration names and safe local defaults.
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md) and [workspace conventions](./docs/engineering/WORKSPACE_CONVENTIONS.md) for contribution, dependency-boundary and commit-hook guidance.
-
-CI gates are documented in [docs/engineering/CI.md](./docs/engineering/CI.md).
-
-## Video motion
-
-Video motion and animated preview use versioned `saffron-v2` for new storyboard projects. Existing storyboard videos can choose **Use updated visuals** in Preview & edit; previous exports remain available. Reproduce the 30/45/60-second renderer checks with `npm run vid10:smoke`. See [VID-10](docs/engineering/VID-10.md) for implementation, evidence and remaining manual QA.
-
-### Local Mongo credit transactions
-
-Development Compose uses a single-node `rs0` replica set so subscription/payment credit grants update ledger and spendable balance atomically. The healthcheck initializes it and waits for primary readiness; existing volumes are retained. API/worker use the internal replica-set URL. Host-side tools can connect with `mongodb://127.0.0.1:27017/creatorpulse?directConnection=true&replicaSet=rs0` (adjust the published port). Atlas already supports transactions. Custom standalone Mongo installations must enable a replica set. See [credit balance synchronization](docs/engineering/CREDIT_BALANCE_SYNC.md).
+Some internal packages and database identifiers retain the earlier CreatorPulse name for compatibility.
