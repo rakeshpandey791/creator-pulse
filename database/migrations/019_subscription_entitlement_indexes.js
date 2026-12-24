@@ -21,13 +21,15 @@
 
   // A compound sparse index still includes records with a provider and no ID.
   const legacyName = "provider_1_providerSubscriptionId_1";
-  const legacyIndex = subscriptions.getIndexes().find(
-    (index) =>
-      index.name === legacyName &&
-      index.unique === true &&
-      index.sparse === true &&
-      index.key.provider === 1 &&
-      index.key.providerSubscriptionId === 1,
-  );
+  const legacyIndex = subscriptions
+    .getIndexes()
+    .find(
+      (index) =>
+        index.name === legacyName &&
+        index.unique === true &&
+        index.sparse === true &&
+        index.key.provider === 1 &&
+        index.key.providerSubscriptionId === 1,
+    );
   if (legacyIndex) subscriptions.dropIndex(legacyName);
 })();

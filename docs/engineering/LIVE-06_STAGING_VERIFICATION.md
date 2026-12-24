@@ -5,11 +5,11 @@ and migration 019 was applied on 15 December 2026. LIVE-06 is complete for
 the two registered beta testers. The staging candidate was built from the
 working tree based on `42638f4`, including LIVE-05 and migration 019.
 
-| ARM64 image | Local image digest |
-| --- | --- |
-| Web | `sha256:f9e829b174f0ed0d0f20927d4caf21b8d4ba6f0ef19efa38efe0bb3261e2acb7` |
-| API | `sha256:6e1192112d61a87748bd7ebb06810b7755c44b96c2451e3bee27f6adb17fd2ee` |
-| Worker | `sha256:b3cd649a14812006ed8e3a6604a990790bf122f99a93940917594aad1454a57d` |
+| ARM64 image | Local image digest                                                        |
+| ----------- | ------------------------------------------------------------------------- |
+| Web         | `sha256:f9e829b174f0ed0d0f20927d4caf21b8d4ba6f0ef19efa38efe0bb3261e2acb7` |
+| API         | `sha256:6e1192112d61a87748bd7ebb06810b7755c44b96c2451e3bee27f6adb17fd2ee` |
+| Worker      | `sha256:b3cd649a14812006ed8e3a6604a990790bf122f99a93940917594aad1454a57d` |
 
 ## Deployment
 

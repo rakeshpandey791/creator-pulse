@@ -132,7 +132,9 @@ test.describe("QA-02 creator journey", () => {
     await page.getByLabel("Email address").fill("not-an-email");
     await page.getByLabel("Password").fill("short");
     await page.getByRole("button", { name: /Sign in/ }).click();
-    await expect(page.locator(".error[role='alert']")).toContainText("valid email");
+    await expect(page.locator(".error[role='alert']")).toContainText(
+      "valid email",
+    );
   });
 });
 

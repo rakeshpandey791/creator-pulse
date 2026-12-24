@@ -64,6 +64,6 @@ describe("FE-04 Library UI contract", () => {
     );
     expect(cssSource).toContain(".library-grid");
     expect(cssSource).toContain("grid-template-columns: 1fr;");
-    expect(cssSource).toContain("--saffron: #c97822");
+    expect(cssSource).toContain("--saffron: #9b431d");
   });
 });

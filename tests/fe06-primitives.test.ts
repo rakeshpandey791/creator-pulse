@@ -33,7 +33,7 @@ describe("FE-06 shared shell and primitive contracts", () => {
   });
 
   it("centralizes Stitch tokens and interaction safety", () => {
-    expect(cssSource).toContain("--saffron: #c97822");
+    expect(cssSource).toContain("--saffron: #9b431d");
     expect(cssSource).toContain("--space-4: 16px");
     expect(cssSource).toContain("--radius-panel: 20px");
     expect(cssSource).toContain("@media (prefers-reduced-motion: reduce)");

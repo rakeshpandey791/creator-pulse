@@ -33,11 +33,11 @@ track. Sample frames from each template matched their previews within the
 existing tolerance. The measurements are from local macOS with its hardware
 encoder. They do not establish Oracle performance or language quality.
 
-| Duration | Local render and inspection | Peak resident memory |
-| --- | ---: | ---: |
-| 30 seconds | 11.1 seconds | 185 MiB |
-| 45 seconds | 16.7 seconds | 189 MiB |
-| 60 seconds | 20.8 seconds | 199 MiB |
+| Duration   | Local render and inspection | Peak resident memory |
+| ---------- | --------------------------: | -------------------: |
+| 30 seconds |                11.1 seconds |              185 MiB |
+| 45 seconds |                16.7 seconds |              189 MiB |
+| 60 seconds |                20.8 seconds |              199 MiB |
 
 The isolated Linux MongoDB and BullMQ check interrupted a worker, recovered
 its 30-second export, handled eight concurrent replays, and charged the
@@ -209,8 +209,7 @@ crash-dump service return on the next reboot. No boot configuration changed.
 
 The release at `/opt/reelrahi-beta/release-live04-video` serves the pilot
 through the persistent `reelrahi-live04-api`, `reelrahi-live04-web` and
-`reelrahi-live04-worker` units. The API and web use loopback ports 3106 and
-3107. The earlier API remains running for script-worker forwarding. The
+`reelrahi-live04-worker` units. The API and web use loopback ports 3106 and 3107. The earlier API remains running for script-worker forwarding. The
 previous web and worker units are disabled. Caddy's prior configuration is
 saved at `/etc/reelrahi/Caddyfile.before-live04`. The pilot configuration
 enables video for exactly two creator IDs, uses private R2 and delegates

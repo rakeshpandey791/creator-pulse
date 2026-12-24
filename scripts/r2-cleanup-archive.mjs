@@ -7,7 +7,7 @@ import { MongoClient } from "mongodb";
 const archive = process.env.STORAGE_ARCHIVE_PREFIX;
 if (
   process.env.STORAGE_CLEAN_ARCHIVE !== "true" ||
-  !/^creatorpulse-archive\/[0-9TZ.\-]+$/u.test(archive ?? "")
+  !/^creatorpulse-archive\/[0-9TZ.-]+$/u.test(archive ?? "")
 )
   throw Error("Explicit archive selection required");
 const client = new S3Client({

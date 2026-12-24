@@ -188,9 +188,11 @@ describe("identity lifecycle", () => {
   });
 
   it("sends a fragment-based reset link and keeps delivery errors out of the response", async () => {
-    const send = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response("Internal provider details", { status: 503 }),
-    );
+    const send = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response("Internal provider details", { status: 503 }),
+      );
     vi.stubGlobal("fetch", send);
     try {
       const mailer = new ResendPasswordResetMailer(
@@ -201,7 +203,9 @@ describe("identity lifecycle", () => {
       const repositories = new InMemoryIdentityRepositories();
       const identity = new IdentityService(repositories, mailer);
       await identity.signup("creator@example.com", "original password");
-      const unknown = await identity.requestPasswordReset("missing@example.com");
+      const unknown = await identity.requestPasswordReset(
+        "missing@example.com",
+      );
       const known = await identity.requestPasswordReset("creator@example.com");
       expect(known).toEqual(unknown);
       expect(send).toHaveBeenCalledTimes(1);
