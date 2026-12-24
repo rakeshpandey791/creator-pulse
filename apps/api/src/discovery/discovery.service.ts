@@ -52,6 +52,7 @@ export type DiscoveryListInput = {
   limit: number;
   cursor?: string;
   refresh?: boolean;
+  includeCreated?: boolean;
 };
 
 type TodayContext = Pick<
@@ -220,6 +221,7 @@ export type FeedResponse = {
 };
 
 export type SearchResponse = {
+  previouslyCreated?: TodayProgress["createdWork"];
   items: IdeaCard[];
   nextCursor: string | null;
   query: string;
@@ -493,23 +495,95 @@ export class DiscoveryService {
   ): Promise<SearchResponse> {
     input = { ...input, query: input.query?.trim() || undefined };
     if (!input.query) return { items: [], nextCursor: null, query: "" };
-    const profile = creatorId ? await this.profiles.get(creatorId) : null;
+    const [profile, progress, dismissedIds] = creatorId
+      ? await Promise.all([
+          this.profiles.get(creatorId),
+          this.store.todayProgress(creatorId),
+          this.store.listDismissedIdeaIds(creatorId),
+        ])
+      : [null, null, []];
     input = {
       ...input,
       languageId: input.languageId ?? profile?.languageIds[0],
       platformId: input.platformId ?? profile?.platformIds[0],
       nicheId: input.nicheId ?? profile?.nicheIds[0],
     };
-    if (
-      this.ideaGeneration &&
-      ["gemini", "groq"].includes(this.ideaGeneration.name)
-    )
-      return input.cursor
-        ? this.storedSearch(input)
-        : this.generatedSearch(input, creatorId, profile);
-    if (this.ideaRanking && ["gemini", "groq"].includes(this.ideaRanking.name))
-      return this.rankedSearch(input);
-    return this.storedSearch(input);
+    const excluded = new Set(progress?.excludedIdeaIds ?? []);
+    const dismissed = new Set(dismissedIds);
+    const saved = new Set(progress?.savedIdeaIds ?? []);
+    const eligible = (idea: IdeaCard) =>
+      !dismissed.has(idea.id) &&
+      !excluded.has(idea.id) &&
+      !alreadyCovered(idea.title, progress?.coveredTitles ?? []) &&
+      !(idea.starter && progress?.coveredStarterNiches.includes(idea.nicheId));
+    const run = (page: DiscoveryListInput) => {
+      if (
+        this.ideaGeneration &&
+        ["gemini", "groq"].includes(this.ideaGeneration.name)
+      )
+        return page.cursor
+          ? this.storedSearch(page)
+          : this.generatedSearch(
+              page,
+              creatorId,
+              profile,
+              progress?.coveredTitles,
+            );
+      if (
+        this.ideaRanking &&
+        ["gemini", "groq"].includes(this.ideaRanking.name)
+      )
+        return this.rankedSearch(page);
+      return this.storedSearch(page);
+    };
+    // Reapply current creator progress even to cached provider results. Scan
+    // beyond excluded rows so an all-used page does not hide fresh candidates.
+    const items: IdeaCard[] = [];
+    let cursor = input.cursor;
+    let nextCursor: string | null = null;
+    const seen = new Set<string>();
+    for (let page = 0; page < 10; page++) {
+      const result = await run({
+        ...input,
+        cursor,
+        limit: input.limit - items.length,
+      });
+      for (const idea of result.items) {
+        if (
+          items.length < input.limit &&
+          eligible(idea) &&
+          !seen.has(idea.id)
+        ) {
+          seen.add(idea.id);
+          items.push({ ...idea, saved: saved.has(idea.id) });
+        }
+      }
+      nextCursor = result.nextCursor;
+      if (items.length >= input.limit || !nextCursor || nextCursor === cursor)
+        break;
+      cursor = nextCursor;
+    }
+    const previouslyCreated: TodayProgress["createdWork"] = [];
+    if (input.includeCreated && progress) {
+      const terms = searchTerms(input.query ?? "").map(
+        (term) => new RegExp(searchTermPattern(term), "iu"),
+      );
+      for (const work of progress.createdWork) {
+        const idea = await this.store.findIdeaById(work.ideaId);
+        if (
+          idea &&
+          canAccessIdea(idea, creatorId) &&
+          (!input.languageId || idea.languageId === input.languageId) &&
+          (!input.platformId || idea.platformId === input.platformId) &&
+          (!input.nicheId || idea.nicheId === input.nicheId) &&
+          terms.every((term) =>
+            term.test(`${idea.title} ${idea.summary} ${idea.searchText}`),
+          )
+        )
+          previouslyCreated.push(work);
+      }
+    }
+    return { items, nextCursor, query: input.query ?? "", previouslyCreated };
   }
 
   private async storedSearch(
@@ -527,6 +601,7 @@ export class DiscoveryService {
     input: DiscoveryListInput,
     creatorId?: string,
     profile?: CreatorProfile | null,
+    coveredTitles: string[] = [],
   ): Promise<SearchResponse> {
     const ideaGeneration = this.ideaGeneration;
     if (!ideaGeneration)
@@ -581,6 +656,9 @@ export class DiscoveryService {
             profile?.audience.description,
             profile?.contentStyle,
             profile?.creatorGoal,
+            coveredTitles.length
+              ? `Offer fresh angles rather than repeating these already created ideas: ${coveredTitles.slice(0, 50).join("; ")}`
+              : undefined,
             input.refresh && cached?.response.items.length
               ? `Offer different approaches from these prior ideas: ${cached.response.items.map((item) => item.title).join("; ")}`
               : undefined,

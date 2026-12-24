@@ -56,6 +56,7 @@ export class DiscoveryController {
         platformId: query.platformId,
         nicheId: query.nicheId,
         refresh: query.refresh === "true",
+        includeCreated: query.includeCreated === "true",
       },
       user.id,
     );

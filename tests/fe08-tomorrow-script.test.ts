@@ -11,11 +11,11 @@ describe("FE-08 tomorrow-script journey", () => {
   it("offers both recommended and own-topic entry paths", () => {
     expect(explore).toContain("Use a recommended idea");
     expect(explore).toContain("Start with my own topic");
-    expect(explore).toContain("What do you want to record tomorrow?");
+    expect(explore).toContain("What do you want to create?");
   });
 
   it("explains the creator output and completion state", () => {
-    expect(explore).toContain("three hooks, a spoken script and a CTA");
+    expect(explore).toContain("Find an angle you can make your own.");
     expect(workspace).toContain("Create tomorrow’s draft");
     expect(workspace).toContain("Mark ready for tomorrow");
     expect(workspace).toContain("We’re turning your idea into a script");

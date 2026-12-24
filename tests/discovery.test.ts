@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { InMemoryVideoStore } from "../apps/api/src/video/video-store.js";
+import type { VideoProject, VideoExport } from "@creator-pulse/contracts";
 import { InMemoryCreatorProfileDependencies } from "../apps/api/src/creator/in-memory-creator-repositories.js";
 import { CreatorProfileService } from "../apps/api/src/creator/creator-profile.service.js";
 import {
@@ -116,6 +118,155 @@ function setup() {
   );
   return { store, profiles, service: new DiscoveryService(store, profiles) };
 }
+
+function completeIdea(
+  store: InMemoryDiscoveryStore,
+  creatorId: string,
+  ideaId: string,
+) {
+  store.videoStore ??= new InMemoryVideoStore();
+  const videos = store.videoStore as InMemoryVideoStore;
+  videos.projects.set(`project-${creatorId}-${ideaId}`, {
+    _id: `project-${creatorId}-${ideaId}`,
+    creatorId,
+    script: { ideaId },
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+  } as VideoProject);
+  videos.exports.set(`export-${creatorId}-${ideaId}`, {
+    _id: `export-${creatorId}-${ideaId}`,
+    creatorId,
+    projectId: `project-${creatorId}-${ideaId}`,
+    status: "succeeded",
+    createdAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+  } as VideoExport);
+}
+
+describe("Explore creator progress", () => {
+  it("skips completed and duplicate angles before filling pages, while preserving other creators and distinct topics", async () => {
+    const { store, service, profiles } = setup();
+    await profiles.replace("creator-a", profileInput);
+    await profiles.replace("creator-b", profileInput);
+    store.ideas.set(
+      "a",
+      makeIdea("a", { title: "Practical desk break for beginners" }),
+    );
+    store.ideas.set(
+      "b",
+      makeIdea("b", { title: "Practical desk break for beginners!" }),
+    );
+    store.ideas.set(
+      "c",
+      makeIdea("c", { title: "Practical walking bag checklist" }),
+    );
+    store.ideas.set(
+      "d",
+      makeIdea("d", { title: "Practical fitness room corner" }),
+    );
+    completeIdea(store, "creator-a", "a");
+    const first = await service.search(
+      { query: "practical", limit: 1 },
+      "creator-a",
+    );
+    expect(first.items.map((i) => i.id)).toEqual(["c"]);
+    expect(first.previouslyCreated).toEqual([]);
+    const next = await service.search(
+      { query: "practical", limit: 1, cursor: first.nextCursor! },
+      "creator-a",
+    );
+    expect(next.items.map((i) => i.id)).toEqual(["d"]);
+    expect(
+      (
+        await service.search({ query: "practical", limit: 20 }, "creator-b")
+      ).items.map((i) => i.id),
+    ).toEqual(["a", "b", "c", "d"]);
+    const withHistory = await service.search(
+      { query: "practical", limit: 20, includeCreated: true },
+      "creator-a",
+    );
+    expect(withHistory.items.map((i) => i.id)).toEqual(["c", "d"]);
+    expect(withHistory.previouslyCreated).toMatchObject([
+      {
+        ideaId: "a",
+        stage: "exported",
+        href: "/app/videos/project-creator-a-a",
+      },
+    ]);
+  });
+  it("uses all creator history rather than just the two most recent completed Reels, and applies history filters", async () => {
+    const { store, service, profiles } = setup();
+    await profiles.replace("creator-a", profileInput);
+    for (let n = 0; n < 5; n++) {
+      const id = `used-${n}`;
+      store.ideas.set(id, makeIdea(id, { title: `Practical example ${n}` }));
+      completeIdea(store, "creator-a", id);
+    }
+    store.ideas.set("food", makeIdea("food", { nicheId: nicheFood }));
+    completeIdea(store, "creator-a", "food");
+    const result = await service.search(
+      { query: "practical", limit: 20, includeCreated: true },
+      "creator-a",
+    );
+    expect(result.items).toEqual([]);
+    expect(result.previouslyCreated).toHaveLength(5);
+    expect(
+      (
+        await service.search(
+          { query: "unrelated", limit: 20, includeCreated: true },
+          "creator-a",
+        )
+      ).previouslyCreated,
+    ).toEqual([]);
+  });
+  it("rechecks generated cache and refreshed results after an export, without repeating provider calls for a replay", async () => {
+    let calls = 0;
+    const { store, service, profiles } = setupWithGeminiGeneration(async () => {
+      calls++;
+      return {
+        ideas: [
+          {
+            title: "Practical walking bag",
+            summary: "Show your bag",
+            audienceAngle: "Beginners",
+            recommendedAction: "Show the objects",
+          },
+        ],
+        telemetry: {
+          provider: "gemini",
+          model: "test",
+          outcome: "success",
+          durationMs: 1,
+        },
+      };
+    });
+    await profiles.replace("creator-a", profileInput);
+    const first = await service.search(
+      { query: "walking", limit: 20 },
+      "creator-a",
+    );
+    completeIdea(store, "creator-a", first.items[0].id);
+    expect(
+      (await service.search({ query: "walking", limit: 20 }, "creator-a"))
+        .items,
+    ).toEqual([]);
+    expect(calls).toBe(1);
+    const history = await service.search(
+      { query: "walking", limit: 20, includeCreated: true },
+      "creator-a",
+    );
+    expect(history.previouslyCreated?.[0].stage).toBe("exported");
+    expect(
+      (
+        await service.search(
+          { query: "walking", limit: 20, refresh: true },
+          "creator-a",
+        )
+      ).items,
+    ).toEqual([]);
+    expect(calls).toBe(2);
+  });
+});
 
 function setupWithGeminiRanking(rankIdeas: IdeaRankingProvider["rankIdeas"]) {
   const base = setup();

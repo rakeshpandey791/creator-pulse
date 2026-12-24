@@ -147,7 +147,9 @@ export function DiscoveryShell({
   }
 
   return (
-    <main className="discovery-shell">
+    <main
+      className={`discovery-shell${active === "explore" ? " discovery-shell-explore" : ""}`}
+    >
       <aside className="discovery-rail">
         <Brand href="/app" />
         <Link className="rail-primary" href="/app?compose=1">
@@ -251,15 +253,19 @@ export function DiscoveryShell({
           <div className="mobile-shell-brand">
             <Brand href="/app" />
           </div>
-          <Link className="topbar-search" href="/app/explore">
-            <span aria-hidden="true">⌕</span>
-            Search hooks, niches, or signals...
-            <kbd>⌘K</kbd>
-          </Link>
+          {active !== "explore" && (
+            <Link className="topbar-search" href="/app/explore">
+              <span aria-hidden="true">⌕</span>
+              Search hooks, niches, or signals...
+              <kbd>⌘K</kbd>
+            </Link>
+          )}
           <div className="topbar-actions">
-            <span className="language-pill">
-              EN <span aria-hidden="true">⌄</span>
-            </span>
+            {active !== "explore" && (
+              <span className="language-pill">
+                EN <span aria-hidden="true">⌄</span>
+              </span>
+            )}
             <Link className="credit-balance" href="/app/usage">
               <span className="credit-dot" aria-hidden="true" />
               {creditBalance === null ? "Credits" : `${creditBalance} credits`}

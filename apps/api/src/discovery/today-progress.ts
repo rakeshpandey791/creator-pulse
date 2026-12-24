@@ -10,6 +10,7 @@ export type TodayWork = {
   updatedAt: string;
 };
 export type TodayProgress = {
+  createdWork: TodayWork[];
   excludedIdeaIds: string[];
   continueCreating: TodayWork[];
   recentlyCompleted: TodayWork[];
@@ -79,6 +80,10 @@ export function buildTodayProgress(facts: ProgressFacts): TodayProgress {
         a.ideaId.localeCompare(b.ideaId),
     );
   return {
+    createdWork: recent([...finished.values(), ...work.values()]).filter(
+      (item, index, all) =>
+        all.findIndex((other) => other.ideaId === item.ideaId) === index,
+    ),
     excludedIdeaIds: [...new Set([...work.keys(), ...finished.keys()])],
     continueCreating: recent(
       [...work.values()].filter(

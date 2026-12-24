@@ -568,12 +568,17 @@ export const discoveryApi = {
       platformId?: string;
       nicheId?: string;
       refresh?: string;
+      includeCreated?: string;
     } = {},
   ) =>
-    request<{ items: IdeaCard[]; nextCursor: string | null; query: string }>(
-      `/ideas/search${queryString(params)}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    ),
+    request<{
+      items: IdeaCard[];
+      nextCursor: string | null;
+      query: string;
+      previouslyCreated?: TodayWork[];
+    }>(`/ideas/search${queryString(params)}`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }),
   detail: (accessToken: string, ideaId: string) =>
     request<IdeaDetail>(`/ideas/${encodeURIComponent(ideaId)}`, {
       headers: { Authorization: `Bearer ${accessToken}` },

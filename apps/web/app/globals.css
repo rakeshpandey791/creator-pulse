@@ -1792,6 +1792,21 @@ h2 {
   padding: 0 clamp(24px, 5vw, 74px) 72px;
   margin: 0 auto;
 }
+.discovery-shell-explore .discovery-topbar {
+  min-height: 56px;
+  justify-content: flex-end;
+}
+.discovery-shell-explore .discovery-content {
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+@media (max-width: 767px) {
+  .discovery-shell-explore .discovery-topbar {
+    justify-content: space-between;
+  }
+  .discovery-shell-explore .discovery-content {
+    padding-inline: 0;
+  }
+}
 .page-heading {
   display: flex;
   justify-content: space-between;

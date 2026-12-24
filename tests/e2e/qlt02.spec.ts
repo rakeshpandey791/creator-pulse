@@ -34,10 +34,12 @@ test("Explore waits for a topic and sends the selected search preferences", asyn
     return route.fulfill({ json: null });
   });
   await page.goto("/app/explore");
-  await expect(page.getByLabel("Focus area")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Filters & audience" }),
+  ).toBeVisible();
   expect(searches).toBe(0);
   await page.getByLabel("Search ideas").fill("binary search in DSA");
   await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.getByText("No close matches yet.")).toBeVisible();
+  await expect(page.getByText("No new ideas for this search")).toBeVisible();
   expect(searches).toBe(1);
 });
