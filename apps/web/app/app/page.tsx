@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ApiError,
   discoveryApi,
@@ -16,6 +16,8 @@ import {
   taxonomyLabel,
 } from "../../components/discovery-ui";
 
+import { TodayDashboard } from "../../components/today/today-dashboard";
+
 const OWN_TOPIC = "/app/explore?compose=1&mode=own-topic";
 
 export default function TodayPage() {
@@ -23,17 +25,20 @@ export default function TodayPage() {
   const [error, setError] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [composeMode, setComposeMode] = useState(false);
+  const latestRequest = useRef(0);
   const loadFeed = useCallback(async () => {
     const token = getAccessToken();
     if (!token) {
       window.location.href = "/login";
       return;
     }
+    const requestId = ++latestRequest.current;
     setError("");
-    setFeed(null);
     try {
-      setFeed(await discoveryApi.dailyFeed(token, { limit: 20 }));
+      const next = await discoveryApi.dailyFeed(token, { limit: 20 });
+      if (requestId === latestRequest.current) setFeed(next);
     } catch {
+      if (requestId !== latestRequest.current) return;
       setError(
         "We couldn’t load your ideas. Try again or start with a topic of your own.",
       );
@@ -44,6 +49,17 @@ export default function TodayPage() {
       new URLSearchParams(window.location.search).get("compose") === "1",
     );
     void loadFeed();
+    const refresh = () => {
+      if (!document.hidden) void loadFeed();
+    };
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [loadFeed]);
   async function loadMore() {
     if (!feed?.nextCursor || loadingMore) return;
@@ -107,6 +123,19 @@ export default function TodayPage() {
         },
     );
   }
+
+  if (!composeMode)
+    return (
+      <DiscoveryShell active="today">
+        <TodayDashboard
+          feed={feed}
+          error={error}
+          onRetry={() => void loadFeed()}
+          onMore={() => void loadMore()}
+          loadingMore={loadingMore}
+        />
+      </DiscoveryShell>
+    );
 
   return (
     <DiscoveryShell active="today">

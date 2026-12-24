@@ -30,6 +30,13 @@ import type { CreatorProfileService } from "../creator/creator-profile.service.j
 import type { GenerationAsset } from "../generation/generation.service.js";
 import { searchTermPattern, searchTerms } from "./search-terms.js";
 import type { PilotEvidenceService } from "../research/pilot-evidence.service.js";
+import {
+  alreadyCovered,
+  buildTodayProgress,
+  mongoTodayProgress,
+  type TodayProgress,
+} from "./today-progress.js";
+import type { VideoStore } from "../video/video-store.js";
 import { TODAY_STARTER_PREFIX, todayStarter } from "./today-starters.js";
 
 export type DiscoveryPage<T> = {
@@ -93,6 +100,7 @@ export type IdeaAssetRecord = {
 };
 
 export type DiscoveryStore = RecommendationStore & {
+  todayProgress(creatorId: string): Promise<TodayProgress>;
   listIdeas(input: DiscoveryListInput): Promise<DiscoveryPage<ContentIdea>>;
   listTodayIdeas(
     context: TodayContext,
@@ -169,6 +177,7 @@ export type IdeaCard = {
   score: IdeaScoreSnapshot | null;
   reason?: string;
   starter?: boolean;
+  saved?: boolean;
   filmingDirection?: string;
   coverage: ContentIdea["coverage"];
 };
@@ -196,6 +205,8 @@ export type IdeaDetail = IdeaCard & {
 };
 
 export type FeedResponse = {
+  continueCreating?: TodayProgress["continueCreating"];
+  recentlyCompleted?: TodayProgress["recentlyCompleted"];
   items: IdeaCard[];
   nextCursor: string | null;
   fallback: {
@@ -243,10 +254,47 @@ export class DiscoveryService {
     this.recommendations = new RecommendationService(store);
   }
 
+  async creatorWorkspace(creatorId: string) {
+    const progress = await this.store.todayProgress(creatorId);
+    return {
+      continueCreating: progress.continueCreating,
+      recentlyCompleted: progress.recentlyCompleted,
+    };
+  }
+
   async dailyFeed(
     creatorId: string,
     input: Omit<DiscoveryListInput, "query"> & { surface?: "daily_feed" },
   ): Promise<FeedResponse> {
+    const progress = await this.store.todayProgress(creatorId);
+    const feed = await this.freshDailyFeed(creatorId, input, progress);
+    const saved = new Set(progress.savedIdeaIds);
+    return {
+      ...feed,
+      items: feed.items.map((item) => ({ ...item, saved: saved.has(item.id) })),
+      continueCreating: progress.continueCreating.slice(0, 4),
+      recentlyCompleted: progress.recentlyCompleted,
+    };
+  }
+
+  private async freshDailyFeed(
+    creatorId: string,
+    input: Omit<DiscoveryListInput, "query"> & { surface?: "daily_feed" },
+    progress: TodayProgress,
+  ): Promise<FeedResponse> {
+    const excludedIds = progress.excludedIdeaIds;
+    const covered = (idea: {
+      id?: string;
+      _id?: string;
+      title: string;
+      nicheId?: string;
+      starter?: boolean;
+      canonicalKey?: string;
+    }) =>
+      excludedIds.includes(idea.id ?? idea._id ?? "") ||
+      alreadyCovered(idea.title, progress.coveredTitles) ||
+      ((idea.starter || idea.canonicalKey?.startsWith(TODAY_STARTER_PREFIX)) &&
+        progress.coveredStarterNiches.includes(idea.nicheId ?? ""));
     const profile = await this.profiles.get(creatorId);
     const profileVersion = profile?.profileVersion ?? 0;
     if (
@@ -282,29 +330,42 @@ export class DiscoveryService {
     );
     const feedDate = startOfUtcDay(new Date());
     if (!narrowed) {
-      const page = await this.store.listRecommendations(
-        creatorId,
-        feedDate,
-        "daily_feed",
-        input.limit,
-        input.cursor,
-        profileVersion,
-      );
-      const items = await this.cardsFromRecommendations(page.items, context);
-      if (items.length || input.cursor) {
-        return {
-          items,
-          nextCursor: page.nextCursor,
-          fallback: { kind: "none", message: null },
-          rankingVersion: page.items[0]?.rankingVersion ?? "rec-03-v1",
+      let cursor = input.cursor;
+      do {
+        const page = await this.store.listRecommendations(
+          creatorId,
+          feedDate,
+          "daily_feed",
+          input.limit,
+          cursor,
           profileVersion,
-          context: profileContext,
-        };
-      }
+        );
+        const items = (
+          await this.cardsFromRecommendations(page.items, context)
+        ).filter((item) => !covered(item));
+        if (items.length) {
+          return {
+            items,
+            nextCursor: page.nextCursor,
+            fallback: { kind: "none", message: null },
+            rankingVersion: page.items[0]?.rankingVersion ?? "rec-03-v1",
+            profileVersion,
+            context: profileContext,
+          };
+        }
+        cursor = page.nextCursor ?? undefined;
+      } while (cursor);
     }
 
-    const dismissedIds = await this.store.listDismissedIdeaIds(creatorId);
-    const ideas = await this.store.listTodayIdeas(context, dismissedIds, 100);
+    const dismissedIds = [
+      ...new Set([
+        ...(await this.store.listDismissedIdeaIds(creatorId)),
+        ...excludedIds,
+      ]),
+    ];
+    const ideas = (
+      await this.store.listTodayIdeas(context, dismissedIds, 100)
+    ).filter((idea) => !covered(idea));
     const candidates = await Promise.all(
       ideas.map(async (idea) => {
         const score = await this.store.findCurrentScore(idea._id);
@@ -343,7 +404,9 @@ export class DiscoveryService {
               reason: "Matches your saved niche, language and platform.",
             })),
           )
-        : await this.starterCards(context, new Set(dismissedIds), input.limit);
+        : (
+            await this.starterCards(context, new Set(dismissedIds), input.limit)
+          ).filter((idea) => !covered(idea));
     return {
       items,
       nextCursor: null,
@@ -765,6 +828,42 @@ export class DiscoveryService {
     };
   }
 
+  async restoreDismissedIdea(creatorId: string, ideaId: string) {
+    await this.requireIdea(ideaId, creatorId);
+    const history = await this.store.listIdeaStatusEvents(creatorId, ideaId);
+    const ordered = [...history].sort(
+      (a, b) =>
+        b.occurredAt.getTime() - a.occurredAt.getTime() ||
+        b._id.localeCompare(a._id),
+    );
+    if (ordered[0]?.status !== "dismissed") return { ideaId, restored: true };
+    const previous =
+      ordered.find((event) => event.status !== "dismissed")?.status ??
+      "planned";
+    await this.store.updateRecommendationAction(
+      creatorId,
+      ideaId,
+      "save",
+      startOfUtcDay(new Date()),
+    );
+    const now = new Date(
+      Math.max(Date.now(), ordered[0]!.occurredAt.getTime() + 1),
+    );
+    await this.store.appendIdeaStatus({
+      _id: randomUUID(),
+      creatorId,
+      ideaId,
+      status: previous,
+      occurredAt: now,
+      source: "user",
+      note: "Dismissal undone",
+      createdAt: now,
+      updatedAt: now,
+    });
+    if (previous === "saved") await this.store.saveIdea(creatorId, ideaId);
+    return { ideaId, restored: true };
+  }
+
   async updateIdeaAction(
     creatorId: string,
     ideaId: string,
@@ -833,7 +932,9 @@ export class DiscoveryService {
         `Invalid idea status transition from ${current?.status ?? "none"} to ${status}`,
       );
     }
-    const now = new Date();
+    const now = new Date(
+      Math.max(Date.now(), (current?.occurredAt.getTime() ?? 0) + 1),
+    );
     const event: IdeaStatusEventRecord = {
       _id: randomUUID(),
       creatorId,
@@ -980,6 +1081,50 @@ export class InMemoryDiscoveryStore implements DiscoveryStore {
   readonly savedIdeas = new Map<string, SavedIdeaRecord>();
   readonly statusEvents = new Map<string, IdeaStatusEventRecord[]>();
   readonly assets = new Map<string, IdeaAssetRecord>();
+  videoStore?: VideoStore;
+  async todayProgress(creatorId: string) {
+    const projects = [];
+    if (this.videoStore) {
+      let after;
+      for (;;) {
+        const page = await this.videoStore.projectsPage(creatorId, after);
+        projects.push(...page);
+        if (page.length < 21) break;
+        const last = page.at(-1)!;
+        after = { createdAt: last.createdAt, id: last._id };
+      }
+    }
+    const completed = this.videoStore
+      ? (
+          await Promise.all(
+            projects.map(async (p) =>
+              (await this.videoStore!.projectExports(creatorId, p._id))
+                .filter((e) => e.status === "succeeded")
+                .map((e) => ({
+                  ideaId: p.script.ideaId,
+                  projectId: p._id,
+                  updatedAt: e.updatedAt,
+                })),
+            ),
+          )
+        ).flat()
+      : [];
+    return buildTodayProgress({
+      scripts: [...this.assets.values()].filter(
+        (a) => a.creatorId === creatorId && a.assetType === "script",
+      ),
+      projects,
+      completed,
+      titles: [...this.ideas.values()].map((i) => ({
+        _id: i._id,
+        title: i.title,
+        canonicalKey: i.canonicalKey,
+      })),
+      savedIdeaIds: [...this.savedIdeas.values()]
+        .filter((s) => s.creatorId === creatorId && !s.deletedAt)
+        .map((s) => s.ideaId),
+    });
+  }
   recordGenerationAssets(assets: GenerationAsset[]) {
     for (const asset of assets) this.assets.set(asset._id, { ...asset });
   }
@@ -1258,6 +1403,9 @@ export class InMemoryDiscoveryStore implements DiscoveryStore {
 }
 
 export class MongoDiscoveryStore implements DiscoveryStore {
+  todayProgress(creatorId: string) {
+    return mongoTodayProgress(this.db, creatorId);
+  }
   constructor(private readonly db: Db) {}
 
   async listIdeas(input: DiscoveryListInput) {
@@ -1594,7 +1742,7 @@ function isAllowedStatusTransition(
   current: IdeaStatus | undefined,
   next: IdeaStatus,
 ) {
-  if (!current) return next === "saved";
+  if (!current) return next === "saved" || next === "dismissed";
   if (current === next) return true;
   if (current === "published") return false;
   if (next === "published") return current === "scripted";

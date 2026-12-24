@@ -618,13 +618,18 @@ export class HealthController {
       provide: DISCOVERY_STORE,
       useFactory: async (
         client: MongoClient | null,
+        videos: VideoStore,
       ): Promise<DiscoveryStore> => {
-        if (!client) return new InMemoryDiscoveryStore();
+        if (!client) {
+          const store = new InMemoryDiscoveryStore();
+          store.videoStore = videos;
+          return store;
+        }
         return new MongoDiscoveryStore(
           client.db(process.env.MONGODB_DB ?? "creatorpulse"),
         );
       },
-      inject: [MONGO_CONNECTION],
+      inject: [MONGO_CONNECTION, VIDEO_STORE],
     },
     {
       provide: "FEEDBACK_STORE",

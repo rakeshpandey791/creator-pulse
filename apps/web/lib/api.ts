@@ -148,6 +148,7 @@ export type IdeaCard = {
   score: DiscoveryScore | null;
   reason?: string;
   starter?: boolean;
+  saved?: boolean;
   filmingDirection?: string;
   coverage: {
     sourceCount: number;
@@ -158,7 +159,16 @@ export type IdeaCard = {
   };
 };
 
+export type TodayWork = {
+  ideaId: string;
+  title: string;
+  stage: "script_ready" | "voice_needed" | "editing" | "exported";
+  href: string;
+  updatedAt: string;
+};
 export type DiscoveryFeed = {
+  continueCreating?: TodayWork[];
+  recentlyCompleted?: TodayWork[];
   items: IdeaCard[];
   nextCursor: string | null;
   fallback: {
@@ -194,7 +204,7 @@ export type IdeaDetail = IdeaCard & {
   }>;
 };
 
-export type IdeaAction = "save" | "dismiss";
+export type IdeaAction = "save" | "dismiss" | "restore";
 export type IdeaStatus =
   "saved" | "planned" | "scripted" | "published" | "dismissed";
 export type SavedIdea = {
@@ -536,6 +546,11 @@ export const commercialApi = {
 };
 
 export const discoveryApi = {
+  workspace: (accessToken: string) =>
+    request<{ continueCreating: TodayWork[]; recentlyCompleted: TodayWork[] }>(
+      "/feed/workspace",
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+    ),
   dailyFeed: (
     accessToken: string,
     params: { limit?: number; cursor?: string } = {},

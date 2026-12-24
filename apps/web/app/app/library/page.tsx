@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ScriptDrafts } from "../../../components/today/script-drafts";
 import { VideoLibrary } from "../../../components/video/video-library";
 import { useEffect, useState } from "react";
 import {
@@ -171,6 +172,7 @@ export default function LibraryPage() {
         </Link>
       </header>
 
+      <ScriptDrafts />
       <VideoLibrary />
       <div className="library-toolbar" aria-label="Library filters">
         <div className="library-filter-label">Show</div>

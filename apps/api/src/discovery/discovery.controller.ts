@@ -20,6 +20,12 @@ export class DiscoveryController {
     @Inject(IdentityService) private readonly identity: IdentityService,
   ) {}
 
+  @Get("feed/workspace")
+  async workspace(@Headers("authorization") authorization?: string) {
+    const user = await this.identity.authenticate(bearerToken(authorization));
+    return this.discovery.creatorWorkspace(user.id);
+  }
+
   @Get("feed/daily")
   async dailyFeed(
     @Headers("authorization") authorization?: string,
@@ -93,6 +99,8 @@ export class DiscoveryController {
     @Headers("authorization") authorization?: string,
   ) {
     const user = await this.identity.authenticate(bearerToken(authorization));
+    if (body.action === "restore")
+      return this.discovery.restoreDismissedIdea(user.id, ideaId);
     if (body.action !== "save" && body.action !== "dismiss") {
       throw new BadRequestException("action must be save or dismiss");
     }
